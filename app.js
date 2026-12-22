@@ -39,7 +39,7 @@
   ICON.image='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4.5 17 4.6-4.4 3.3 3 2.2-2 4.9 4.2"/></svg>';
 
   var NAV=[
-    {id:'piano',label:'Piano 2027',icon:'home'},
+    {id:'piano',label:'Home',icon:'home'},
     {id:'idee',label:'Idee',icon:'ideas'},
     {id:'approvati',label:'Approvati',icon:'approved'},
     {id:'risultati',label:'Risultati',icon:'results'}
@@ -405,6 +405,29 @@
     '</section>';
   }
 
+  function resultsArtHTML(){
+    return '<svg class="overview-art results-art" viewBox="0 0 120 120" role="img" aria-label="Illustrazione grafica di dati e risultati in crescita">'+
+      '<rect x="1" y="1" width="118" height="118" rx="23" fill="#E3F1FC" stroke="#D6E6F7"/>'+
+      '<circle cx="96" cy="25" r="14" fill="#FDECEC"/>'+
+      '<circle cx="96" cy="25" r="5" fill="#D96B6B"/>'+
+      '<rect x="17" y="19" width="44" height="7" rx="3.5" fill="#0B57D0" opacity=".22"/>'+
+      '<rect x="17" y="32" width="27" height="5" rx="2.5" fill="#0B57D0" opacity=".13"/>'+
+      '<rect x="18" y="69" width="15" height="29" rx="6" fill="#FFFFFF" stroke="#C9DDF3"/>'+
+      '<rect x="40" y="59" width="15" height="39" rx="6" fill="#FFFFFF" stroke="#C9DDF3"/>'+
+      '<rect x="62" y="64" width="15" height="34" rx="6" fill="#FFFFFF" stroke="#C9DDF3"/>'+
+      '<rect x="23" y="75" width="5" height="17" rx="2.5" fill="#9CC4EE"/>'+
+      '<rect x="45" y="65" width="5" height="27" rx="2.5" fill="#4D9AE8"/>'+
+      '<rect x="67" y="70" width="5" height="22" rx="2.5" fill="#0B57D0"/>'+
+      '<path d="M22 56 43 43 62 50 94 30" fill="none" stroke="#0B57D0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<circle cx="22" cy="56" r="4" fill="#FFFFFF" stroke="#0B57D0" stroke-width="3"/>'+
+      '<circle cx="43" cy="43" r="4" fill="#FFFFFF" stroke="#0B57D0" stroke-width="3"/>'+
+      '<circle cx="62" cy="50" r="4" fill="#FFFFFF" stroke="#0B57D0" stroke-width="3"/>'+
+      '<circle cx="94" cy="30" r="5" fill="#FFFFFF" stroke="#0B57D0" stroke-width="3"/>'+
+      '<rect x="78" y="76" width="27" height="22" rx="10" fill="#E6F6EC"/>'+
+      '<path d="m86 87 4 4 7-8" fill="none" stroke="#2E7D5B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '</svg>';
+  }
+
   function kpiCardsHTML(){
     var k=effectiveKpis();
     var tag=k.real?'Dati reali':'Demo';
@@ -417,7 +440,7 @@
 
   function overviewHTML(){
     return '<section class="card overview" aria-labelledby="overviewTitle">'+
-      '<img class="overview-art" src="assets/results.webp" alt="Illustrazione di una dashboard con grafici" loading="lazy">'+
+      resultsArtHTML()+
       '<div class="overview-copy"><h2 class="overview-title" id="overviewTitle">Dati e risultati <span>· Panoramica 2027</span></h2>'+kpiCardsHTML()+'</div>'+
     '</section>';
   }
@@ -598,7 +621,7 @@
     var pub=publishedPosts();
     return pageHeadHTML('Analytics','Risultati','Una lettura semplice dei numeri: cosa funziona, cosa spingere e come Miró impara a proporti le idee giuste.')+
       '<section class="card results-hero" aria-labelledby="resultsOverviewTitle">'+
-        '<img class="overview-art" src="assets/results.webp" alt="Dashboard 3D con grafici e andamento in crescita">'+
+        resultsArtHTML()+
         '<div class="overview-copy"><h2 class="overview-title" id="resultsOverviewTitle">Dati e risultati <span>· Panoramica 2027</span></h2>'+kpiCardsHTML()+'</div>'+
       '</section>'+
       '<div class="metric-wide">'+
@@ -1280,6 +1303,22 @@
     if(ev.key==='Escape'&&document.getElementById('modalRoot').innerHTML){closeModal()}
   });
 
+  function playWelcome(){
+    var splash=document.getElementById('welcomeSplash');if(!splash)return;
+    var nameEl=document.getElementById('welcomeName');
+    var raw=state.profile&&state.profile.name?String(state.profile.name).trim():'';
+    var first=raw?raw.split(/\s+/)[0]:'';
+    if(nameEl)nameEl.textContent=first?', '+first:'';
+    var reduce=false;try{reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(err){}
+    try{document.body.classList.add('welcome-open')}catch(err){}
+    var hold=reduce?850:2300;
+    setTimeout(function(){
+      splash.classList.add('is-leaving');
+      var delay=reduce?80:520;
+      setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);try{document.body.classList.remove('welcome-open')}catch(err){}},delay);
+    },hold);
+  }
+
   window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();deferredInstall=ev});
 
   if('serviceWorker' in navigator){
@@ -1289,4 +1328,5 @@
   }
 
   render();
+  playWelcome();
 })();
