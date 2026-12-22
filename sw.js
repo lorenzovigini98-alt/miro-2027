@@ -1,9 +1,9 @@
-const CACHE = "miro-2027-v3-4";
+const CACHE = "miro-2027-v3-5";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.v32.css",
-  "./app.v34.js",
+  "./styles.v35.css",
+  "./app.v35.js",
   "./manifest.json",
   "./favicon.ico",
   "./assets/favicon-16-v33.png",
