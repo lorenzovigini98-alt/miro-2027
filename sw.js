@@ -1,4 +1,4 @@
-const CACHE = "ped-linkedin-2027-v1";
+const CACHE = "miro-2027-v1";
 const ASSETS = [
   "./",
   "./index.html",
