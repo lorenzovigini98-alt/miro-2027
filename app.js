@@ -350,7 +350,7 @@
   function progressRing(week,count){
     var C=2*Math.PI*42;
     var mainLen=C*0.38, coralLen=C*0.085;
-    return '<div class="ring" role="img" aria-label="Settimana '+week+', '+count+' '+(count===1?'post pianificato':'post pianificati')+'">'+
+    return '<div class="ring" role="img" aria-label="Settimana '+week+', '+count+' '+(count===1?'post pubblicato':'post pubblicati')+'">'+
       '<svg viewBox="0 0 100 100" aria-hidden="true">'+
       '<circle class="ring-track" cx="50" cy="50" r="42"/>'+
       '<circle class="ring-main" cx="50" cy="50" r="42" stroke-dasharray="'+mainLen.toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-86 50 50)"/>'+
@@ -360,9 +360,11 @@
 
   function heroHTML(){
     var planned=plannedPosts();
+    var published=publishedPosts();
     var count=planned.length;
-    var week=Math.max(1,1,planned.reduce(function(m,p){return Math.max(m,p.week||1)},1));
-    var pct=count?Math.max((count/52)*100,8):0;
+    var done=published.length;
+    var week=Math.max(1,1,published.reduce(function(m,p){return Math.max(m,p.week||1)},1));
+    var pct=done?Math.max((done/52)*100,8):0;
     var next=approvedQueue()[0]||null;
     var nextLabel=next?esc(next.day)+' • '+esc(next.category):'Aggiungi la prossima idea';
     return '<section class="hero" aria-labelledby="heroTitle">'+
@@ -374,8 +376,8 @@
         '<h1 id="heroTitle">Si parte.</h1>'+
         '<p class="hero-sub">'+count+' / 52 post pianificati quest\'anno</p>'+
         '<p class="hero-goal">Traguardo 2027: 1 post a settimana</p>'+
-        '<div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="52" aria-valuenow="'+count+'" aria-label="Post pianificati"><div class="progress-fill" style="width:'+pct.toFixed(2)+'%"></div></div>'+
-        '<p class="hero-count">'+count+'/52 post fatti</p>'+
+        '<div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="52" aria-valuenow="'+done+'" aria-label="Post pubblicati"><div class="progress-fill" style="width:'+pct.toFixed(2)+'%"></div></div>'+
+        '<p class="hero-count">'+done+'/52 post fatti</p>'+
         '<span class="info-pill">Prossimo post: <strong>'+nextLabel+'</strong></span>'+
       '</div>'+
       '<img class="hero-avatar" src="assets/avatar.webp" alt="Avatar: creator seduto a gambe incrociate con taccuino e penna" fetchpriority="high">'+
