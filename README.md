@@ -8,7 +8,9 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 
 > Il repo resta `miro-2027` senza accento per tenere stabile l’URL; il nome dell’app è **Miró**.
 
-## Funzioni v3.6
+## Funzioni v3.7
+
+- **Testo dei post modificabile**: nella scheda di ogni post il testo è in un campo editabile con pulsante “Salva testo”. La modifica resta in `miro.v2`, aggiorna subito copia e pubblicazione e segna “Testo pronto”.
 
 - **Profilo editoriale**: nome, ruolo, pubblico, tono, offerta, obiettivo e 4 pilastri. È il filtro che rende personale tutto il resto.
 - **Radar**: 6 segnali da fonti pubbliche (novembre–dicembre 2026), collegati ai pilastri, con match score, filtro per pilastro e 2 angoli pronti per ogni trend.
@@ -30,7 +32,7 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 - **Pubblicazione**: anteprima, copia testo, apertura LinkedIn e segna come pubblicato.
 - **Risultati che insegnano**: inserimento manuale per post di impression, engagement %, follower guadagnati e orario migliore; Miró calcola il pilastro e il formato più forti e li usa per ordinare Radar e idee.
 - **KPI di periodo**: inserimento manuale anche dei valori complessivi.
-- **PWA installabile**: service worker `miro-2027-v3-6`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
+- **PWA installabile**: service worker `miro-2027-v3-7`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
 - **Design**: palette 2027 invariata, responsive con bottom navigation su mobile e sidebar su desktop.
 
 ## Fonti del Radar (seed 22 dicembre 2026)
@@ -51,5 +53,5 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 
 - `index.html` — shell PWA
 - `styles.css` — design token, componenti e responsive
-- `app.js` / `app.v36.js` — stato locale, piano 2027, rendering, calcolo apprendimento e interazioni
+- `app.js` / `app.v37.js` — stato locale, piano 2027, rendering, calcolo apprendimento e interazioni
 - `manifest.json`, `sw.js`, `assets/` — installabilità, cache e immagini
