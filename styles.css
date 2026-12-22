@@ -70,10 +70,10 @@ a{color:var(--brand);text-decoration:none}
 .nav-btn:active{transform:scale(.97)}
 .nav-btn.active{background:var(--brand-accent);color:var(--brand)}
 .nav-btn svg{width:22px;height:22px}
-.fab{width:76px;height:76px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.94);background:rgba(255,255,255,.94);box-shadow:var(--shadow-float);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--text-2);font-size:10.5px;font-weight:650;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:transform .18s,color .18s}
-.fab:hover{color:var(--brand)}
+.fab{width:64px;height:64px;flex:none;border-radius:50%;border:0;background:var(--brand);box-shadow:0 0 0 4px rgba(11,87,208,.10),0 6px 18px rgba(11,87,208,.24),0 0 22px rgba(11,87,208,.35);display:grid;place-items:center;color:#fff;transition:transform .18s,background .18s,box-shadow .18s}
+.fab:hover{background:#0A4FC0;box-shadow:0 0 0 4px rgba(11,87,208,.12),0 7px 20px rgba(11,87,208,.28),0 0 26px rgba(11,87,208,.38)}
 .fab:active{transform:scale(.96)}
-.fab svg{width:25px;height:25px}
+.fab svg{width:26px;height:26px}
 
 /* ---------- Shared components ---------- */
 .card{background:var(--bg-surface);border:1px solid rgba(229,231,235,.6);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -290,7 +290,7 @@ a{color:var(--brand);text-decoration:none}
   .kpi{padding:7px 6px}
   .kpi-value{font-size:15px}
   .bottom-dock{gap:7px;padding-left:8px;padding-right:8px}
-  .fab{width:70px;height:70px}
+  .fab{width:64px;height:64px}
   .nav-btn{font-size:9.5px}
   .metric-wide{grid-template-columns:1fr}
   .field-row{grid-template-columns:1fr}
@@ -622,3 +622,12 @@ body.welcome-open{overflow:hidden}
 
 /* Illustrazione dati: piatta, tonale, coerente con icone e palette */
 .overview-art.results-art{object-fit:contain;background:transparent;box-shadow:none;border:0}
+
+
+/* v3.7 — testo del post modificabile */
+.post-edit{margin-top:12px}
+.post-edit .field{margin-top:0}
+.post-edit textarea{min-height:190px;font-size:14px;line-height:1.55;background:#FFFFFF}
+.post-edit-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.post-edit-hint{font-size:11.5px;color:#6B7280;line-height:1.35}
+@media (max-width:520px){.post-edit-row{align-items:flex-start;flex-direction:column}.post-edit-row .btn{width:100%}}
