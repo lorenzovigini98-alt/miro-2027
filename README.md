@@ -1,26 +1,42 @@
-# Miro
+# Miró
 
-Miro e il piano editoriale LinkedIn 2027: dashboard, backlog idee, coda approvati, pubblicazione e analytics. PWA statica mobile-first, senza dipendenze esterne. Progetto separato da Bro / Il mio 2027.
+**Miró** è il manager LinkedIn 2027: Radar di idee e trend collegati al tuo posizionamento, Backlog, calendario editoriale, brief di produzione, coda di pubblicazione e risultati che insegnano all’app cosa funziona. PWA statica mobile-first, senza dipendenze esterne. Progetto separato da Bro / Il mio 2027.
 
 ## Live
 
 https://lorenzovigini98-alt.github.io/miro-2027/
 
-## Funzioni
+> Il repo resta `miro-2027` senza accento per tenere stabile l’URL; il nome dell’app è **Miró**.
 
-- Dashboard Piano 2027 con anello settimanale, progresso 1/52, hero card e avatar.
-- Post della settimana con checklist interattiva (testo, grafica, programmazione).
-- Idea rapida con testo o dettatura vocale (Web Speech API quando disponibile).
-- Nuovo Post con titolo, hook, categoria, giorno e orario.
-- Idee: backlog con trasformazione in post ed eliminazione.
-- Approvati: coda, anteprima, copia testo, LinkedIn e pubblicazione simulata.
-- Risultati: KPI, andamento impression, engagement per formato e insight.
-- PWA installabile con service worker e dati salvati in localStorage.
-- Layout responsive: bottom navigation su mobile, sidebar su desktop.
+## Funzioni v2
+
+- **Profilo editoriale**: nome, ruolo, pubblico, tono, offerta, obiettivo e 4 pilastri. È il filtro che rende personale tutto il resto.
+- **Radar**: 6 segnali da fonti pubbliche (novembre–dicembre 2026), collegati ai pilastri, con match score, filtro per pilastro e 2 angoli pronti per ogni trend.
+- **Backlog**: spunti dal Radar o Idea rapida, con pilastro, formato, hook, struttura, CTA e idea visiva.
+- **Calendario editoriale**: 52 settimane, vista mese, striscia annuale, slot vuoti da pianificare, spostamento post e drag & drop delle idee dal Backlog.
+- **Brief di produzione**: ogni post nasce con hook, struttura, CTA e idea visiva.
+- **Pubblicazione**: anteprima, copia testo, apertura LinkedIn e segna come pubblicato.
+- **Risultati che insegnano**: inserimento manuale per post di impression, engagement %, follower guadagnati e orario migliore; Miró calcola il pilastro e il formato più forti e li usa per ordinare Radar e idee.
+- **KPI di periodo**: inserimento manuale anche dei valori complessivi.
+- **PWA installabile**: service worker `miro-2027-v2`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
+- **Design**: palette 2027 invariata, responsive con bottom navigation su mobile e sidebar su desktop.
+
+## Fonti del Radar (seed 22 dicembre 2026)
+
+- LinkedIn-master — LinkedIn trends for 2027.
+- Metricool — Social Media Trends 2027.
+- Spinutech — 6 LinkedIn Marketing Trends for 2027.
+- Socialpost — LinkedIn Trends 2027.
+- Marketing Week — B2B creators.
+
+## Limiti attuali
+
+- Il Radar è un seed curato il 22/12/2026: l’aggiornamento automatico da LinkedIn e da altre fonti richiede un job esterno o un backend.
+- I KPI sono manuali finché non viene attivato il sync dal browser LinkedIn; i valori demo sono etichettati come tali.
 
 ## File
 
-- index.html - shell PWA
-- styles.css - design token, componenti e responsive
-- app.js - stato locale, rendering e interazioni
-- manifest.json, sw.js, assets/ - installabilita, cache e immagini
+- `index.html` — shell PWA
+- `styles.css` — design token, componenti e responsive
+- `app.js` — stato locale, rendering, calcolo apprendimento e interazioni
+- `manifest.json`, `sw.js`, `assets/` — installabilità, cache e immagini
