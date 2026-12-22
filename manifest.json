@@ -1,7 +1,7 @@
 {
-  "name": "PED LinkedIn 2027",
-  "short_name": "PED 2027",
-  "description": "Piano editoriale LinkedIn 2027: idee, approvazioni, pubblicazione e risultati.",
+  "name": "Miro — LinkedIn 2027",
+  "short_name": "Miro",
+  "description": "Miro: il piano editoriale LinkedIn 2027 per idee, approvazioni, pubblicazione e risultati.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
@@ -9,9 +9,22 @@
   "orientation": "portrait-primary",
   "background_color": "#F3F5F8",
   "theme_color": "#0B57D0",
-  "categories": ["productivity", "business"],
+  "categories": [
+    "productivity",
+    "business"
+  ],
   "icons": [
-    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
