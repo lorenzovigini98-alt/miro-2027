@@ -8,22 +8,23 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 
 > Il repo resta `miro-2027` senza accento per tenere stabile l’URL; il nome dell’app è **Miró**.
 
-## Funzioni v3.1
+## Funzioni v3.2
 
 - **Profilo editoriale**: nome, ruolo, pubblico, tono, offerta, obiettivo e 4 pilastri. È il filtro che rende personale tutto il resto.
 - **Radar**: 6 segnali da fonti pubbliche (novembre–dicembre 2026), collegati ai pilastri, con match score, filtro per pilastro e 2 angoli pronti per ogni trend.
 - **Backlog**: spunti dal Radar o Idea rapida, con pilastro, formato, hook, struttura, CTA e idea visiva.
 - **Calendario editoriale**: 52 settimane, vista mese, striscia annuale, slot vuoti da pianificare, spostamento post e drag & drop delle idee dal Backlog.
 - **Brief di produzione**: ogni post nasce con hook, struttura, CTA e idea visiva.
-- **Bentornato in apertura**: splash animata con avatar, anello orbitante, wordmark, barra di avanzamento e saluto personalizzato (“Bentornato, Lorenzo”). Rispetta `prefers-reduced-motion`.
+- **Intro di avvio**: splash separata dalla home, con CSS critico inline, shell dell’app nascosta finché finisce, avatar, anello orbitante, wordmark, barra di avanzamento e saluto personalizzato (“Bentornato, Lorenzo”). Rispetta `prefers-reduced-motion`; file CSS/JS versionati (`v32`) per bypassare cache vecchie.
 - **Menu laterale**: il menu hamburger si apre come pannello laterale da destra, non più come foglio dal basso. La navigazione mobile resta una capsula sospesa stabile con voce “Home”.
-- **Illustrazione risultati**: sostituita la dashboard 3D con una grafica piatta coerente con palette e icone dell’app.
+- **Illustrazione risultati**: sostituita la dashboard 3D con una grafica piatta coerente con palette e icone dell’app, sia inline nell’interfaccia sia nell’asset `assets/results-flat.svg` / `results-v32.webp`.
+- **Icona app**: nuovo PNG 192/512 con planner bianco, anelli e monogramma “in” blu, più badge di spunta: richiama LinkedIn senza usare l’avatar.
 - **Avatar animato**: Miró respira e oscilla leggermente in loop; con `prefers-reduced-motion` resta solo un respiro lento.
 - **Grafica e immagini per post**: nel riepilogo di ogni post puoi caricare fino a 4 immagini (JPG, PNG, WebP o GIF), vederle in anteprima, scaricarle o rimuoverle. Le immagini vengono ridimensionate/compresse sul dispositivo; l’upload segna automaticamente “Grafica pronta”.
 - **Pubblicazione**: anteprima, copia testo, apertura LinkedIn e segna come pubblicato.
 - **Risultati che insegnano**: inserimento manuale per post di impression, engagement %, follower guadagnati e orario migliore; Miró calcola il pilastro e il formato più forti e li usa per ordinare Radar e idee.
 - **KPI di periodo**: inserimento manuale anche dei valori complessivi.
-- **PWA installabile**: service worker `miro-2027-v3-1`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
+- **PWA installabile**: service worker `miro-2027-v3-2`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
 - **Design**: palette 2027 invariata, responsive con bottom navigation su mobile e sidebar su desktop.
 
 ## Fonti del Radar (seed 22 dicembre 2026)
