@@ -1310,12 +1310,13 @@
     var first=raw?raw.split(/\s+/)[0]:'';
     if(nameEl)nameEl.textContent=first?', '+first:'';
     var reduce=false;try{reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(err){}
+    try{document.documentElement.classList.add('welcome-active')}catch(err){}
     try{document.body.classList.add('welcome-open')}catch(err){}
     var hold=reduce?850:2300;
     setTimeout(function(){
       splash.classList.add('is-leaving');
       var delay=reduce?80:520;
-      setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);try{document.body.classList.remove('welcome-open')}catch(err){}},delay);
+      setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);try{document.documentElement.classList.remove('welcome-active')}catch(err){}try{document.body.classList.remove('welcome-open')}catch(err){}},delay);
     },hold);
   }
 
