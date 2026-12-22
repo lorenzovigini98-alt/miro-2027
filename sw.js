@@ -1,4 +1,4 @@
-const CACHE = "miro-2027-v3";
+const CACHE = "miro-2027-v3-1";
 const ASSETS = [
   "./",
   "./index.html",
