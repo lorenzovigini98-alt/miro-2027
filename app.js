@@ -1,7 +1,7 @@
 (function(){
   'use strict';
 
-  var STORE_KEY='pedLinkedin2027.v1';
+  var STORE_KEY='miro.v1';
   var ICON={
     home:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8"/><path d="M5.3 9.5V21h13.4V9.5"/><path d="M9.2 21v-5.7h5.6V21"/></svg>',
     ideas:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M8.6 15.2A6.5 6.5 0 1 1 15.4 15.2C14.7 15.8 14.4 16.5 14.4 17.2h-4.8c0-.7-.3-1.4-1-2Z"/></svg>',
@@ -137,7 +137,7 @@
         '<div class="hero-actions"><button class="icon-btn" data-action="open-menu" aria-label="Apri il menu">'+icon('menu')+'</button><button class="icon-btn" data-action="open-profile" aria-label="Apri il profilo">'+icon('user')+'</button></div>'+
       '</div>'+
       '<div class="hero-copy">'+
-        '<div class="eyebrow-row"><span class="badge badge-coral">2027</span><span class="badge badge-accent">PED LINKEDIN</span></div>'+
+        '<div class="eyebrow-row"><span class="badge badge-coral">2027</span><span class="badge badge-accent">MIRO</span></div>'+
         '<h1 id="heroTitle">Si parte.</h1>'+
         '<p class="hero-sub">'+count+' / 52 post pianificati quest\'anno</p>'+
         '<p class="hero-goal">Traguardo 2027: 1 post a settimana</p>'+
@@ -315,7 +315,7 @@
   function sidebarHTML(){
     var planned=plannedPosts().length;
     var pct=planned?Math.max((planned/52)*100,8):0;
-    return '<button class="brand" data-view="piano" aria-label="PED LinkedIn 2027, vai al piano"><span class="brand-mark">P</span><span class="brand-copy"><strong>PED</strong><span>LinkedIn 2027</span></span></button>'+
+    return '<button class="brand" data-view="piano" aria-label="Miro, vai al piano"><span class="brand-mark">M</span><span class="brand-copy"><strong>Miro</strong><span>LinkedIn 2027</span></span></button>'+
       '<nav class="side-nav" aria-label="Navigazione principale">'+NAV.map(function(n){return '<button class="side-btn'+(currentView===n.id?' active':'')+'" data-view="'+n.id+'">'+icon(n.icon)+'<span>'+n.label+'</span></button>'}).join('')+'</nav>'+
       '<button class="btn btn-primary" data-action="new-post" style="width:100%;margin-top:4px">'+icon('plus')+' Nuovo Post</button>'+'<div class="side-spacer"></div>'+
       '<div class="side-goal"><span class="label">Traguardo 2027</span><strong>1 post a settimana</strong><p>'+planned+' / 52 post pianificati</p><div class="progress-track" style="max-width:none;margin-top:0"><div class="progress-fill" style="width:'+pct.toFixed(1)+'%"></div></div></div>'+
@@ -383,13 +383,13 @@
   /* ---------- Menu e profilo ---------- */
   function openMenu(){
     var items=NAV.map(function(n){return '<button type="button" class="menu-item" data-view="'+n.id+'">'+icon(n.icon)+'<span>'+n.label+'</span></button>'}).join('');
-    var html=sheetHead('Menu','PED LinkedIn 2027')+
+    var html=sheetHead('Menu','Miro')+
       '<div class="menu-list">'+items+
         '<button type="button" class="menu-item" data-action="new-post">'+icon('plus')+'<span>Nuovo Post</span></button>'+
         '<button type="button" class="menu-item" data-action="install-app">'+icon('download')+'<span>Installa app</span></button>'+
         '<button type="button" class="menu-item" data-action="reset-demo">'+icon('reset')+'<span>Ripristina dati demo</span></button>'+
       '</div>'+
-      '<div class="sheet-note">Piano editoriale personale. I dati restano salvati solo su questo dispositivo.</div>';
+      '<div class="sheet-note">Miro · piano editoriale personale. I dati restano salvati solo su questo dispositivo.</div>';
     openModal(html,'menu','Menu');
   }
 
@@ -397,7 +397,7 @@
     var planned=plannedPosts().length;
     var pub=publishedPosts().length;
     var html=sheetHead('Profilo','Il tuo spazio editoriale 2027')+
-      '<div class="profile-card"><div class="profile-avatar"><img src="assets/avatar.webp" alt="Avatar del creator con taccuino"></div><div><h3>PED LinkedIn 2027</h3><p>Piano editoriale personale · 1 post a settimana</p></div></div>'+
+      '<div class="profile-card"><div class="profile-avatar"><img src="assets/avatar.webp" alt="Avatar del creator con taccuino"></div><div><h3>Miro</h3><p>Piano editoriale personale · 1 post a settimana</p></div></div>'+
       '<div class="profile-stats">'+
         '<div class="profile-stat"><strong>'+planned+'/52</strong><span>post pianificati</span></div>'+
         '<div class="profile-stat"><strong>'+state.ideas.length+'</strong><span>idee in backlog</span></div>'+
@@ -591,7 +591,7 @@
   }
 
   function installApp(){
-    if((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone){toast('Stai già usando PED LinkedIn 2027 come app.');return}
+    if((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone){toast('Stai già usando Miro come app.');return}
     if(deferredInstall){
       try{deferredInstall.prompt()}catch(err){}
       var choice=deferredInstall.userChoice;deferredInstall=null;
