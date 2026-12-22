@@ -1,10 +1,10 @@
-# PED LinkedIn 2027
+# Miro
 
-Piano editoriale annuale LinkedIn: dashboard, backlog idee, coda approvati, pubblicazione e analytics. PWA statica mobile-first, senza dipendenze esterne.
+Miro e il piano editoriale LinkedIn 2027: dashboard, backlog idee, coda approvati, pubblicazione e analytics. PWA statica mobile-first, senza dipendenze esterne. Progetto separato da Bro / Il mio 2027.
 
 ## Live
 
-https://lorenzovigini98-alt.github.io/ped-linkedin-2027/
+https://lorenzovigini98-alt.github.io/miro-2027/
 
 ## Funzioni
 
