@@ -36,6 +36,8 @@
   ICON.chevronL='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
   ICON.chevronR='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 
+  ICON.image='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4.5 17 4.6-4.4 3.3 3 2.2-2 4.9 4.2"/></svg>';
+
   var NAV=[
     {id:'piano',label:'Piano 2027',icon:'home'},
     {id:'idee',label:'Idee',icon:'ideas'},
@@ -152,7 +154,7 @@
         outline:'1. Human-first batte l’output generico.\n2. Micro case study con numeri concreti.\n3. Costanza: un’idea forte a settimana.',
         cta:'Quale di questi vedi già succedere sul tuo feed?',
         visual:'Grafica editoriale con tre parole chiave e il titolo “Trend Tech 2027”.',
-        checklist:{text:true,graphic:true,scheduled:false},publishedAt:null,metrics:null
+        checklist:{text:true,graphic:true,scheduled:false},publishedAt:null,metrics:null,images:[]
       }],
       ideas:[
         {id:'idea-1',title:'AI e produttività: 3 workflow reali',note:'Raccontare cosa uso davvero ogni giorno e quanto tempo mi fa risparmiare.',pillar:'p3',format:'Testo',createdAt:now-1000*60*90,source:'Backlog personale'},
@@ -206,6 +208,7 @@
       if(typeof post.visual!=='string')post.visual='';
       if(!post.checklist||typeof post.checklist!=='object')post.checklist={text:false,graphic:false,scheduled:false};
       if(post.metrics===undefined)post.metrics=null;
+      if(!Array.isArray(post.images))post.images=[];
     });
     obj.ideas.forEach(function(idea){
       if(!idea.pillar)idea.pillar='p1';
@@ -226,7 +229,7 @@
       return normalizeState(JSON.parse(raw));
     }catch(err){return defaultState()}
   }
-  function saveState(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(err){}}
+  function saveState(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));return true}catch(err){return false}}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
   function icon(name){return ICON[name]||''}
   function plannedPosts(){return state.posts.filter(function(p){return p.status==='approved'||p.status==='published'})}
@@ -555,7 +558,7 @@
   function postPublishedCardHTML(post){
     var m=post.metrics;
     var data=m&&Number(m.impressions)>0?'<div class="metrics-inline"><span><strong>'+fmtInt(m.impressions)+'</strong> impression</span><span><strong>'+Number(m.engagement||0).toFixed(1)+'%</strong> engagement</span><span><strong>'+(Number(m.followers)>0?'+':'')+fmtInt(m.followers||0)+'</strong> follower</span>'+(m.bestTime?'<span><strong>'+esc(m.bestTime)+'</strong> orario migliore</span>':'')+'</div>':'<div class="metrics-inline missing">'+icon('results')+' Nessun dato inserito per questo post.</div>';
-    return '<article class="card list-card"><div class="idea-item"><div class="idea-main"><div class="idea-topline"><span class="badge badge-mint">Pubblicato</span><span class="idea-date">Week '+post.week+' · '+esc(post.month)+'</span></div><h3>Post #'+post.n+' • '+esc(post.title)+'</h3><p class="idea-note">'+esc(post.excerpt)+'</p>'+data+'<div class="idea-actions"><button class="btn btn-outline" data-action="open-post" data-post="'+esc(post.id)+'">Apri post '+icon('arrow')+'</button><button class="btn btn-soft" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('edit')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button></div></div></div></article>';
+    return '<article class="card list-card"><div class="idea-item"><div class="idea-main"><div class="idea-topline"><span class="badge badge-mint">Pubblicato</span><span class="idea-date">Week '+post.week+' · '+esc(post.month)+'</span>'+((post.images&&post.images.length)?'<span class="badge badge-accent">'+icon('image')+' '+post.images.length+'</span>':'')+'</div><h3>Post #'+post.n+' • '+esc(post.title)+'</h3><p class="idea-note">'+esc(post.excerpt)+'</p>'+data+'<div class="idea-actions"><button class="btn btn-outline" data-action="open-post" data-post="'+esc(post.id)+'">Apri post '+icon('arrow')+'</button><button class="btn btn-soft" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('edit')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button></div></div></div></article>';
   }
 
   function lineChartHTML(points){
@@ -911,7 +914,7 @@
       var format=val('npFormat')||'Testo';
       var outline=val('npOutline'),cta=val('npCta'),visual=val('npVisual');
       var body=hook+(outline?'\n\n'+outline:'')+(cta?'\n\n'+cta:'');
-      state.posts.push({id:uid('post'),n:n,week:week,month:monthForWeek(week),title:title,category:pillarName(pillar),pillar:pillar,format:format,day:val('npDay')||'Giovedì',time:val('npTime')||'09:15',status:'approved',platform:'LinkedIn',excerpt:hook,body:body,outline:outline,cta:cta,visual:visual,checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null});
+      state.posts.push({id:uid('post'),n:n,week:week,month:monthForWeek(week),title:title,category:pillarName(pillar),pillar:pillar,format:format,day:val('npDay')||'Giovedì',time:val('npTime')||'09:15',status:'approved',platform:'LinkedIn',excerpt:hook,body:body,outline:outline,cta:cta,visual:visual,checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[]});
       saveState();closeModal();
       if(preset.week){currentView='piano';homeTab='piano';calMonth=monthIndexForWeek(week);render()}else{currentView='approvati';homeTab='piano';render()}
       toast('Post #'+n+' aggiunto alla settimana '+week+'.');
@@ -940,21 +943,146 @@
     });
   }
 
+  /* ---------- Grafica e immagini dei post ---------- */
+  var MAX_IMAGES=4;
+  var MAX_STATE_CHARS=4500000;
+
+  function fmtFileSize(n){
+    n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return Math.round(n/1024)+' KB';return (n/1048576).toFixed(1).replace('.',',')+' MB';
+  }
+  function mediaFilename(img){
+    var n=String(img&&img.name||'grafica').replace(/[\\/:*?"<>|]+/g,'-').trim()||'grafica';
+    var type=String(img&&img.type||'');
+    var ext=/png/i.test(type)?'png':/jpe?g/i.test(type)?'jpg':/webp/i.test(type)?'webp':/gif/i.test(type)?'gif':'png';
+    if(!/\.[a-zA-Z0-9]{2,5}$/.test(n))n+='.'+ext;
+    return n;
+  }
+  function mediaSectionHTML(post){
+    var imgs=Array.isArray(post.images)?post.images:[];
+    var count=imgs.length,full=count>=MAX_IMAGES;
+    var cards=imgs.map(function(img,i){
+      var nm=img.name||('grafica-'+(i+1));var dl='Scarica '+nm;
+      return '<figure class="media-item"><img src="'+esc(img.dataUrl)+'" alt="'+esc(nm)+'" loading="lazy">'+
+        '<div class="media-tools"><button type="button" class="media-tool" data-action="download-media" data-post="'+esc(post.id)+'" data-media="'+esc(img.id)+'" aria-label="'+esc(dl)+'" title="Scarica">'+icon('download')+'</button>'+
+        '<button type="button" class="media-tool remove" data-action="remove-media" data-post="'+esc(post.id)+'" data-media="'+esc(img.id)+'" aria-label="Rimuovi '+esc(nm)+'" title="Rimuovi">'+icon('trash')+'</button></div>'+
+        '<figcaption><span class="media-name">'+esc(nm)+'</span><span class="media-meta">'+esc(fmtFileSize(img.size))+'</span></figcaption></figure>';
+    }).join('');
+    return '<section class="media-box" aria-label="Grafica e immagini del post">'+
+      '<div class="media-head"><div><span class="media-kicker">Grafica e immagini <em>opzionale</em></span><p>Carica la grafica del post oppure scaricala quando ti serve.</p></div><span class="media-count">'+count+'/'+MAX_IMAGES+'</span></div>'+
+      (count?'<div class="media-grid">'+cards+'</div>':'<div class="media-empty">'+icon('image')+'<span><strong>Nessuna grafica allegata.</strong> Puoi pubblicare anche senza immagine oppure caricarla qui: resta salvata in questo dispositivo.</span></div>')+
+      '<div class="media-upload-row"><label class="btn btn-soft media-upload'+(full?' disabled':'')+'" for="mediaInput">'+icon('plus')+' '+(count?'Aggiungi immagine':'Carica grafica')+'</label><input id="mediaInput" class="sr-only" type="file" accept="image/*" multiple'+(full?' disabled':'')+'></div>'+
+      '<p class="media-hint">JPG, PNG, WebP o GIF · massimo '+MAX_IMAGES+' immagini per post · ottimizzate automaticamente sul dispositivo.</p>'+
+    '</section>';
+  }
+
+  function processImageFile(file){
+    return new Promise(function(resolve,reject){
+      if(!file||!/^image\//.test(file.type||'')){reject(new Error('Formato non supportato'));return}
+      if(Number(file.size)>25*1024*1024){reject(new Error('File troppo grande'));return}
+      var reader=new FileReader();
+      reader.onerror=function(){reject(new Error('Lettura non riuscita'))};
+      reader.onload=function(){
+        var img=new Image();
+        img.onerror=function(){reject(new Error('Immagine non leggibile'))};
+        img.onload=function(){
+          try{
+            var w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+            if(!w||!h){reject(new Error('Immagine vuota'));return}
+            var dataUrl='';
+            if(file.type==='image/gif'&&Number(file.size)<=450000){dataUrl=String(reader.result)}
+            else{
+              var maxDim=1600,scale=Math.min(1,maxDim/Math.max(w,h));
+              var outW=Math.max(1,Math.round(w*scale)),outH=Math.max(1,Math.round(h*scale));
+              var canvas=document.createElement('canvas');canvas.width=outW;canvas.height=outH;
+              var ctx=canvas.getContext('2d');if(!ctx)throw new Error('Canvas non disponibile');
+              ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
+              ctx.drawImage(img,0,0,outW,outH);
+              dataUrl=canvas.toDataURL('image/webp',0.82);
+              if(dataUrl.indexOf('data:image/webp')!==0)dataUrl=canvas.toDataURL('image/jpeg',0.84);
+              var qualities=[0.72,0.62,0.52,0.42];
+              for(var k=0;k<qualities.length&&dataUrl.length*0.75>650000;k++){
+                var isWebp=dataUrl.indexOf('data:image/webp')===0;
+                var next=canvas.toDataURL(isWebp?'image/webp':'image/jpeg',qualities[k]);
+                if(next.length<dataUrl.length)dataUrl=next;
+              }
+              w=outW;h=outH;
+            }
+            var mime=(dataUrl.match(/^data:([^;]+)/)||[])[1]||file.type||'image/webp';
+            var ext=/png/i.test(mime)?'png':/jpe?g/i.test(mime)?'jpg':/webp/i.test(mime)?'webp':/gif/i.test(mime)?'gif':'png';
+            var outName=String(file.name||'grafica').replace(/\.[a-zA-Z0-9]{2,5}$/,'')+'.'+ext;
+            resolve({id:uid('img'),name:outName,type:mime,size:Math.round(dataUrl.length*0.75),width:w,height:h,dataUrl:dataUrl,addedAt:Date.now()});
+          }catch(err){reject(err)}
+        };
+        img.src=reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function bindMedia(postId){
+    var input=document.getElementById('mediaInput');if(!input)return;
+    input.addEventListener('change',function(){
+      var files=Array.prototype.slice.call(input.files||[]);if(!files.length)return;
+      input.value='';
+      var post=state.posts.filter(function(p){return p.id===postId})[0];if(!post)return;
+      post.images=Array.isArray(post.images)?post.images:[];
+      var remaining=MAX_IMAGES-post.images.length;
+      if(remaining<=0){toast('Puoi allegare al massimo '+MAX_IMAGES+' immagini per post.');return}
+      if(files.length>remaining)toast('Carico le prime '+remaining+' immagini: il massimo è '+MAX_IMAGES+' per post.');
+      var batch=files.slice(0,remaining);
+      toast(batch.length===1?'Ottimizzo l’immagine…':'Ottimizzo le immagini…');
+      Promise.all(batch.map(function(file){return processImageFile(file).catch(function(){return null})})).then(function(results){
+        var snapshot=post.images.slice(),added=0,skipped=0,tooHeavy=false;
+        results.forEach(function(img){
+          if(!img){skipped++;return}
+          post.images.push(img);
+          var chars=0;try{chars=JSON.stringify(state).length}catch(err){chars=MAX_STATE_CHARS+1}
+          if(chars>MAX_STATE_CHARS){post.images.pop();skipped++;tooHeavy=true;return}
+          added++;
+        });
+        if(!added){post.images=snapshot;toast(tooHeavy?'Spazio locale quasi pieno: rimuovi qualche immagine o usa file più leggeri.':'Impossibile leggere le immagini selezionate.');return}
+        if(!saveState()){post.images=snapshot;toast('Spazio locale esaurito: rimuovi un’immagine e riprova.');return}
+        post.checklist=post.checklist||{};post.checklist.graphic=true;saveState();render();openPost(postId);
+        toast('Aggiunte '+added+(added===1?' immagine':' immagini')+(skipped?' · '+skipped+' ignorate':'')+'.');
+      });
+    });
+  }
+
+  function removeMedia(postId,mediaId){
+    var post=state.posts.filter(function(p){return p.id===postId})[0];if(!post||!Array.isArray(post.images))return;
+    var before=post.images.length;post.images=post.images.filter(function(img){return img.id!==mediaId});
+    if(post.images.length===before)return;
+    if(!post.images.length&&post.checklist)post.checklist.graphic=false;
+    if(!saveState()){toast('Impossibile salvare la modifica.');return}
+    render();openPost(postId);toast('Immagine rimossa.');
+  }
+
+  function downloadMedia(postId,mediaId){
+    var post=state.posts.filter(function(p){return p.id===postId})[0];var img=post&&Array.isArray(post.images)?post.images.filter(function(x){return x.id===mediaId})[0]:null;
+    if(!img||!img.dataUrl){toast('Immagine non trovata.');return}
+    var name=mediaFilename(img);
+    try{
+      var a=document.createElement('a');a.href=img.dataUrl;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);toast('Download avviato: '+name);
+    }catch(err){toast('Download non disponibile: riprova dal browser.')}
+  }
+
   /* ---------- Anteprima, pubblicazione, metriche ---------- */
   function openPost(id){
     var post=state.posts.filter(function(p){return p.id===id})[0];
     if(!post){toast('Post non trovato.');return}
+    if(!Array.isArray(post.images))post.images=[];
     var published=post.status==='published';
     var head=sheetHead('Post #'+post.n+' · Anteprima',post.day+' ore '+post.time+' · '+pillarName(post.pillar)+' · '+(post.format||'Testo'));
     var brief='<div class="post-brief"><div class="brief-row"><span>Hook</span><p>'+esc(post.excerpt||'')+'</p></div>'+(post.outline?'<div class="brief-row"><span>Struttura</span><p>'+esc(post.outline)+'</p></div>':'')+(post.cta?'<div class="brief-row"><span>CTA</span><p>'+esc(post.cta)+'</p></div>':'')+(post.visual?'<div class="brief-row"><span>Idea visiva</span><p>'+esc(post.visual)+'</p></div>':'')+'</div>';
     var m=post.metrics;
     var metricsBox=m&&Number(m.impressions)>0?'<div class="metrics-inline"><span><strong>'+fmtInt(m.impressions)+'</strong> impression</span><span><strong>'+Number(m.engagement||0).toFixed(1)+'%</strong> engagement</span><span><strong>'+(Number(m.followers)>0?'+':'')+fmtInt(m.followers||0)+'</strong> follower</span>'+(m.bestTime?'<span><strong>'+esc(m.bestTime)+'</strong> orario migliore</span>':'')+'</div>':'';
-    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+'<div class="body">'+esc(post.body||post.excerpt)+'</div>'+checklistHTML(post)+metricsBox+'</div>';
+    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+'<div class="body">'+esc(post.body||post.excerpt)+'</div>'+checklistHTML(post)+mediaSectionHTML(post)+metricsBox+'</div>';
     var actions='<div class="sheet-actions"><button type="button" class="btn btn-outline" data-action="copy-post" data-post="'+esc(post.id)+'">'+icon('copy')+' Copia testo</button>'+
       '<a class="btn btn-outline" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">'+icon('external')+' Apri LinkedIn</a>'+
       (published?'<button type="button" class="btn btn-primary" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('results')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button>':'<button type="button" class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button type="button" class="btn btn-primary" data-action="publish-post" data-post="'+esc(post.id)+'">'+icon('send')+' Segna come pubblicato</button>')+'</div>';
     var note=published?'Pubblicato. Inserisci impression, engagement, follower e orario migliore: Miró impara da questi numeri.':'Controlla testo e grafica, copia il testo su LinkedIn e poi segna il post come pubblicato.';
     openModal(head+preview+actions+'<div class="sheet-note">'+note+'</div>','post:'+post.id,'Anteprima post');
+    bindMedia(post.id);
   }
 
   function copyPostText(post){
@@ -997,7 +1125,7 @@
     var cats=pillarName(idea.pillar||'p1');
     state.ideas.splice(idx,1);
     var body=(idea.note||idea.title)+(idea.outline?'\n\n'+idea.outline:'')+(idea.cta?'\n\n'+idea.cta:'');
-    state.posts.push({id:uid('post'),n:n,week:w,month:monthForWeek(w),title:idea.title,category:cats,pillar:idea.pillar||'p1',format:idea.format||'Testo',day:'Giovedì',time:'09:15',status:'approved',platform:'LinkedIn',excerpt:idea.note||idea.title,body:body,outline:idea.outline||'',cta:idea.cta||'',visual:idea.visual||'',checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null});
+    state.posts.push({id:uid('post'),n:n,week:w,month:monthForWeek(w),title:idea.title,category:cats,pillar:idea.pillar||'p1',format:idea.format||'Testo',day:'Giovedì',time:'09:15',status:'approved',platform:'LinkedIn',excerpt:idea.note||idea.title,body:body,outline:idea.outline||'',cta:idea.cta||'',visual:idea.visual||'',checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[]});
     saveState();
     if(stay){currentView='piano';homeTab='piano';calMonth=monthIndexForWeek(w);render();toast('Idea pianificata nella settimana '+w+': post #'+n+'.')}
     else{currentView='approvati';homeTab='piano';render();toast('Idea trasformata nel post #'+n+' · settimana '+w+'.')}
@@ -1118,6 +1246,8 @@
     else if(action==='set-cal-month'){var wk=actionEl.getAttribute('data-week');calMonth=wk?monthIndexForWeek(Number(wk)):Number(actionEl.getAttribute('data-month'))||0;render()}
     else if(action==='edit-metrics'){openMetrics(actionEl.getAttribute('data-post'))}
     else if(action==='edit-overall-metrics'){openOverallMetrics()}
+    else if(action==='download-media'){downloadMedia(actionEl.getAttribute('data-post'),actionEl.getAttribute('data-media'))}
+    else if(action==='remove-media'){removeMedia(actionEl.getAttribute('data-post'),actionEl.getAttribute('data-media'))}
   });
 
   /* ---------- Drag & drop idee → calendario ---------- */
