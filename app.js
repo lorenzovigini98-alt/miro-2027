@@ -1113,22 +1113,47 @@
   }
 
   /* ---------- Anteprima, pubblicazione, metriche ---------- */
+  function bindPostEditor(id){
+    var ta=document.getElementById('postBody');if(!ta)return;
+    ta.addEventListener('change',function(){persistPostText(id)});
+  }
+
+  function persistPostText(id){
+    var post=state.posts.filter(function(p){return p.id===id})[0];
+    var ta=document.getElementById('postBody');
+    if(!post||!ta)return true;
+    var value=String(ta.value||'').replace(/\r\n?/g,'\n').trim();
+    if(!value){toast('Il testo del post non può essere vuoto.');return false}
+    if(value===(post.body||''))return true;
+    var previousBody=post.body,previousText=post.checklist?post.checklist.text:undefined;
+    post.body=value;post.checklist=post.checklist||{};post.checklist.text=true;
+    if(!saveState()){
+      post.body=previousBody;
+      if(typeof previousText==='undefined')delete post.checklist.text;else post.checklist.text=previousText;
+      toast('Spazio locale esaurito: testo non salvato.');return false;
+    }
+    return true;
+  }
+
   function openPost(id){
     var post=state.posts.filter(function(p){return p.id===id})[0];
     if(!post){toast('Post non trovato.');return}
     if(!Array.isArray(post.images))post.images=[];
     var published=post.status==='published';
-    var head=sheetHead('Post #'+post.n+' · Anteprima',post.day+' ore '+post.time+' · '+pillarName(post.pillar)+' · '+(post.format||'Testo'));
+    var head=sheetHead('Post #'+post.n+' · Testo',post.day+' ore '+post.time+' · '+pillarName(post.pillar)+' · '+(post.format||'Testo'));
     var brief='<div class="post-brief"><div class="brief-row"><span>Hook</span><p>'+esc(post.excerpt||'')+'</p></div>'+(post.outline?'<div class="brief-row"><span>Struttura</span><p>'+esc(post.outline)+'</p></div>':'')+(post.cta?'<div class="brief-row"><span>CTA</span><p>'+esc(post.cta)+'</p></div>':'')+(post.visual?'<div class="brief-row"><span>Idea visiva</span><p>'+esc(post.visual)+'</p></div>':'')+'</div>';
     var m=post.metrics;
     var metricsBox=m&&Number(m.impressions)>0?'<div class="metrics-inline"><span><strong>'+fmtInt(m.impressions)+'</strong> impression</span><span><strong>'+Number(m.engagement||0).toFixed(1)+'%</strong> engagement</span><span><strong>'+(Number(m.followers)>0?'+':'')+fmtInt(m.followers||0)+'</strong> follower</span>'+(m.bestTime?'<span><strong>'+esc(m.bestTime)+'</strong> orario migliore</span>':'')+'</div>':'';
-    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+'<div class="body">'+esc(post.body||post.excerpt)+'</div>'+checklistHTML(post)+mediaSectionHTML(post)+metricsBox+'</div>';
+    var copyText=post.body||post.excerpt||'';
+    var editor='<div class="post-edit"><div class="field"><label for="postBody">Testo del post</label><textarea id="postBody" maxlength="3000" placeholder="Scrivi qui il testo del post…">'+esc(copyText)+'</textarea></div><div class="post-edit-row"><span class="post-edit-hint">Modifica il testo e salva: resta salvato su questo dispositivo.</span><button type="button" class="btn btn-soft btn-small" data-action="save-post-text" data-post="'+esc(post.id)+'">'+icon('save')+' Salva testo</button></div></div>';
+    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+editor+checklistHTML(post)+mediaSectionHTML(post)+metricsBox+'</div>';
     var actions='<div class="sheet-actions"><button type="button" class="btn btn-outline" data-action="copy-post" data-post="'+esc(post.id)+'">'+icon('copy')+' Copia testo</button>'+
       '<a class="btn btn-outline" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">'+icon('external')+' Apri LinkedIn</a>'+
       (published?'<button type="button" class="btn btn-primary" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('results')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button>':'<button type="button" class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button type="button" class="btn btn-primary" data-action="publish-post" data-post="'+esc(post.id)+'">'+icon('send')+' Segna come pubblicato</button>')+'</div>';
     var note=published?'Pubblicato. Inserisci impression, engagement, follower e orario migliore: Miró impara da questi numeri.':'Controlla testo e grafica, copia il testo su LinkedIn e poi segna il post come pubblicato.';
     openModal(head+preview+actions+'<div class="sheet-note">'+note+'</div>','post:'+post.id,'Anteprima post');
     bindMedia(post.id);
+    bindPostEditor(post.id);
   }
 
   function copyPostText(post){
@@ -1154,6 +1179,7 @@
   }
 
   function publishPost(id){
+    if(!persistPostText(id))return;
     var post=state.posts.filter(function(p){return p.id===id})[0];
     if(!post)return;
     post.status='published';post.publishedAt=Date.now();post.checklist=post.checklist||{};post.checklist.scheduled=true;
@@ -1271,7 +1297,8 @@
     else if(action==='new-post'){openComposer()}
     else if(action==='toggle-check'){toggleCheck(actionEl.getAttribute('data-post'),actionEl.getAttribute('data-check'))}
     else if(action==='open-post'){openPost(actionEl.getAttribute('data-post'))}
-    else if(action==='copy-post'){var p=state.posts.filter(function(x){return x.id===actionEl.getAttribute('data-post')})[0];if(p)copyPostText(p)}
+    else if(action==='save-post-text'){var saveId=actionEl.getAttribute('data-post');if(persistPostText(saveId)){render();openPost(saveId);toast('Testo del post salvato.')}}
+    else if(action==='copy-post'){var copyId=actionEl.getAttribute('data-post');if(persistPostText(copyId)){var p=state.posts.filter(function(x){return x.id===copyId})[0];if(p)copyPostText(p)}}
     else if(action==='publish-post'){publishPost(actionEl.getAttribute('data-post'))}
     else if(action==='promote-idea'){promoteIdea(actionEl.getAttribute('data-id'))}
     else if(action==='delete-idea'){deleteIdea(actionEl.getAttribute('data-id'))}
