@@ -1,14 +1,14 @@
-const CACHE = "miro-2027-v3-1";
+const CACHE = "miro-2027-v3-2";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.v32.css",
+  "./app.v32.js",
   "./manifest.json",
   "./assets/avatar.webp",
-  "./assets/results.webp",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png"
+  "./assets/results-v32.webp",
+  "./assets/icon-192-v32.png",
+  "./assets/icon-512-v32.png"
 ];
 
 self.addEventListener("install", event => {
