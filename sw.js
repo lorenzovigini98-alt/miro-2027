@@ -1,14 +1,20 @@
-const CACHE = "miro-2027-v3-2";
+const CACHE = "miro-2027-v3-3";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.v32.css",
   "./app.v32.js",
   "./manifest.json",
+  "./favicon.ico",
+  "./assets/favicon-16-v33.png",
+  "./assets/favicon-32-v33.png",
+  "./assets/favicon-48-v33.png",
+  "./assets/apple-touch-icon-v33.png",
+  "./assets/icon-192-v33.png",
+  "./assets/icon-512-v33.png",
+  "./assets/icon-512-maskable-v33.png",
   "./assets/avatar.webp",
-  "./assets/results-v32.webp",
-  "./assets/icon-192-v32.png",
-  "./assets/icon-512-v32.png"
+  "./assets/results-v32.webp"
 ];
 
 self.addEventListener("install", event => {
