@@ -672,7 +672,7 @@
 
   function bottomDockHTML(){
     return '<nav class="bottom-nav" aria-label="Navigazione principale">'+NAV.map(function(n){return '<button class="nav-btn'+(currentView===n.id?' active':'')+'" data-view="'+n.id+'" aria-label="'+n.label+'">'+icon(n.icon)+'<span>'+n.label+'</span></button>'}).join('')+'</nav>'+
-      '<button class="fab" data-action="new-post" aria-label="Nuovo Post">'+icon('plus')+'<span>Nuovo Post</span></button>';
+      '<button class="fab" data-action="new-post" aria-label="Nuovo Post">'+icon('plus')+'</button>';
   }
 
   function render(){
