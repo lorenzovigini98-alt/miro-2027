@@ -8,7 +8,7 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 
 > Il repo resta `miro-2027` senza accento per tenere stabile l’URL; il nome dell’app è **Miró**.
 
-## Funzioni v3.4
+## Funzioni v3.5
 
 - **Profilo editoriale**: nome, ruolo, pubblico, tono, offerta, obiettivo e 4 pilastri. È il filtro che rende personale tutto il resto.
 - **Radar**: 6 segnali da fonti pubbliche (novembre–dicembre 2026), collegati ai pilastri, con match score, filtro per pilastro e 2 angoli pronti per ogni trend.
@@ -18,6 +18,8 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 - **Intro di avvio**: splash separata dalla home, con CSS critico inline, shell dell’app nascosta finché finisce, avatar, anello orbitante, wordmark, barra di avanzamento e saluto personalizzato (“Bentornato, Lorenzo”). Rispetta `prefers-reduced-motion`; file CSS/JS versionati (`v32`) per bypassare cache vecchie.
 - **Menu laterale**: il menu hamburger si apre come pannello laterale da destra, non più come foglio dal basso. La navigazione mobile resta una capsula sospesa stabile con voce “Home”.
 - **Illustrazione risultati**: sostituita la dashboard 3D con una grafica piatta coerente con palette e icone dell’app, sia inline nell’interfaccia sia nell’asset `assets/results-flat.svg` / `results-v32.webp`.
+- **Conteggio dei post fatti**: i 52 post del piano sono “pianificati” fino a quando non vengono pubblicati; la hero mostra `0/52 post fatti` finché non pubblichi davvero un post.
+- **Nuovo Post più minimale**: il pulsante flottante è ora blu LinkedIn (`#0B57D0`), pieno e senza effetto vetro.
 - **Piano editoriale 2027 importato**: il calendario contiene i 52 post reali del piano (uno a settimana, martedì alle 09:00), con pilastro, hook, copy modificabile, idea visiva e note ToV/compliance dal JSON `linkedin_2027_plan-v2`. Il Backlog parte vuoto; il Radar resta il punto di partenza per nuovi angoli.
 - **Cinque pilastri**: Identità, Hot take, Dietro le quinte, Mestiere e Trend. Profilo, badge, filtri Radar e calendario usano la stessa tassonomia.
 - **Migrazione automatica**: al primo avvio la vecchia pianificazione demo viene sostituita dal piano 2027; i dati restano in `miro.v2` e il ripristino demo ricarica gli stessi 52 post.
@@ -27,7 +29,7 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 - **Pubblicazione**: anteprima, copia testo, apertura LinkedIn e segna come pubblicato.
 - **Risultati che insegnano**: inserimento manuale per post di impression, engagement %, follower guadagnati e orario migliore; Miró calcola il pilastro e il formato più forti e li usa per ordinare Radar e idee.
 - **KPI di periodo**: inserimento manuale anche dei valori complessivi.
-- **PWA installabile**: service worker `miro-2027-v3-4`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
+- **PWA installabile**: service worker `miro-2027-v3-5`, cache offline, dati in localStorage `miro.v2` con migrazione automatica da `miro.v1`.
 - **Design**: palette 2027 invariata, responsive con bottom navigation su mobile e sidebar su desktop.
 
 ## Fonti del Radar (seed 22 dicembre 2026)
@@ -48,5 +50,5 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 
 - `index.html` — shell PWA
 - `styles.css` — design token, componenti e responsive
-- `app.js` / `app.v34.js` — stato locale, piano 2027, rendering, calcolo apprendimento e interazioni
+- `app.js` / `app.v35.js` — stato locale, piano 2027, rendering, calcolo apprendimento e interazioni
 - `manifest.json`, `sw.js`, `assets/` — installabilità, cache e immagini
