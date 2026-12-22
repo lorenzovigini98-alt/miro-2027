@@ -1,7 +1,7 @@
 {
-  "name": "Miro — LinkedIn 2027",
-  "short_name": "Miro",
-  "description": "Miro: il piano editoriale LinkedIn 2027 per idee, approvazioni, pubblicazione e risultati.",
+  "name": "Miró — LinkedIn 2027",
+  "short_name": "Miró",
+  "description": "Miró: manager LinkedIn 2027 per Radar di trend, backlog idee, calendario editoriale, brief, pubblicazione e risultati.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
