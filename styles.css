@@ -668,3 +668,39 @@ body.welcome-open{overflow:hidden}
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
 @media (prefers-reduced-motion:reduce){.live-pill i{animation:none}}
 @media (max-width:359px){.sched-fields{grid-template-columns:1fr}}
+
+/* v4.1 — anteprima LinkedIn e brief non più stale */
+.li-preview{margin-top:13px;padding:11px;border:1px solid #E4E9F0;border-radius:16px;background:#F7F9FC}
+.li-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 8px}
+.li-preview-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0A66C2}
+.li-preview-live{font-size:10.5px;color:#6B7280}
+.li-card{overflow:hidden;background:#fff;border:1px solid #DDE3EA;border-radius:12px;box-shadow:0 1px 2px rgba(17,24,39,.04)}
+.li-author{display:flex;align-items:flex-start;gap:9px;padding:12px 12px 0}
+.li-avatar{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#0A66C2;color:#fff;font-size:13px;font-weight:800;letter-spacing:-.02em}
+.li-author-copy{min-width:0;flex:1}
+.li-author-copy strong{display:block;font-size:13px;line-height:1.2;color:#111827}
+.li-author-copy span{display:block;font-size:11px;line-height:1.35;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-author-copy .li-time{margin-top:2px;font-size:10.5px;color:#8A94A3}
+.li-globe{font-size:10px}
+.li-more{flex:none;color:#6B7280;font-size:18px;line-height:1;letter-spacing:1px;padding:0 2px}
+.li-text{padding:9px 12px 12px;font-size:13px;line-height:1.5;color:#111827;white-space:pre-wrap;overflow-wrap:anywhere}
+.li-media{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#E9EDF2}
+.li-media.count-1{grid-template-columns:1fr}
+.li-media img{display:block;width:100%;height:210px;object-fit:cover}
+.li-media.count-1 img{height:auto;max-height:320px}
+.li-media.count-3 img:first-child{grid-column:1/-1;height:190px}
+.li-social{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 0;font-size:11px;color:#6B7280}
+.li-reactions{font-size:12px;letter-spacing:-1px}
+.li-social-note{font-size:10px;color:#9AA3AF}
+.li-actions{display:flex;align-items:center;justify-content:space-around;gap:2px;margin-top:7px;padding:8px 4px;border-top:1px solid #EEF1F4}
+.li-actions span{font-size:10.5px;font-weight:700;color:#4B5563}
+.li-media-note{margin:8px 2px 0;font-size:10.5px;line-height:1.4;color:#8A5A12;background:#FFF8E6;border:1px solid #F5E3B3;border-radius:9px;padding:7px 9px}
+.brief-current-label{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6B7280;margin-bottom:8px}
+.brief-archive{padding:0;overflow:hidden}
+.brief-archive summary{cursor:pointer;list-style:none;padding:12px 13px;font-size:12px;font-weight:800;color:#374151;display:flex;align-items:center;gap:7px}
+.brief-archive summary::-webkit-details-marker{display:none}
+.brief-archive summary:before{content:"+";display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#E8EDF4;color:#4B5563;font-size:13px;line-height:1}
+.brief-archive[open] summary:before{content:"−"}
+.brief-archive-note{margin:0 13px 10px;font-size:11px;line-height:1.45;color:#7A4B00;background:#FFF8E6;border:1px solid #F5E3B3;border-radius:9px;padding:8px 9px}
+.brief-archive .brief-row{padding:0 13px 11px}
+@media (max-width:380px){.li-media img{height:170px}.li-media.count-3 img:first-child{height:160px}.li-preview{padding:9px}}
