@@ -31,6 +31,14 @@
       "timezone": "Europe/Rome",
       "setAt": "2026-12-28T13:11:23.000Z",
       "source": "linkedin-native-scheduler"
+    },
+    {
+      "postId": "li-2027-w02",
+      "at": "2027-01-12T08:00:00.000Z",
+      "local": "2027-01-12T09:00",
+      "timezone": "Europe/Rome",
+      "setAt": "2026-12-28T14:45:30.924Z",
+      "source": "linkedin-native-scheduler"
     }
   ],
   "published": [],
