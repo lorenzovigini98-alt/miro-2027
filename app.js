@@ -158,7 +158,7 @@
         id:'li-2027-w'+(w.length<2?'0'+w:w),n:src.week,week:src.week,month:planMonthFromDate(src.publish_date),publishDate:src.publish_date,
         title:src.post_title,category:src.pillar,pillar:planPillarId(src.pillar),topicArea:src.topic_area,format:'Testo',day:dayMap[src.day_of_week]||'Martedì',time:src.publish_time||'09:00',status:'approved',platform:src.channel||'LinkedIn',timezone:src.timezone||'Europe/Rome',author:src.author||'Lorenzo Vigini',
         excerpt:src.scene_hook||'',body:src.copy_editable||'',outline:src.metaphor_connection||'',cta:'',visual:src.image_description||'',planStatus:src.status||'Draft',tovCheckStatus:src.tov_check_status||'',tovNotes:src.tov_notes||'',complianceNotes:src.compliance_notes||'',
-        checklist:{text:!!src.copy_editable,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[]
+        checklist:{text:!!src.copy_editable,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[],schedule:null
       };
     });
   }
@@ -198,6 +198,8 @@
   var recognition=null;
   var listening=false;
   var toastTimer=null;
+  var live={data:null,status:'idle',fetchedAt:0,error:null};
+  var liveTimer=null;
 
   function normalizeState(obj){
     if(!obj||typeof obj!=='object'||!Array.isArray(obj.posts)||!Array.isArray(obj.ideas))return defaultState();
@@ -227,6 +229,16 @@
       if(!post.checklist||typeof post.checklist!=='object')post.checklist={text:false,graphic:false,scheduled:false};
       if(post.metrics===undefined)post.metrics=null;
       if(!Array.isArray(post.images))post.images=[];
+      if(post.schedule===undefined)post.schedule=null;
+      else if(post.schedule&&typeof post.schedule==='object'){
+        if(typeof post.schedule.local!=='string'||!post.schedule.local)post.schedule=null;
+        else{
+          if(typeof post.schedule.at!=='number'||!isFinite(post.schedule.at))post.schedule.at=parseLocalDateTime(post.schedule.local)||0;
+          if(!post.schedule.timezone)post.schedule.timezone='Europe/Rome';
+          if(typeof post.schedule.linkedin!=='boolean')post.schedule.linkedin=false;
+          if(!post.schedule.at){try{post.schedule=null}catch(err){}}
+        }
+      }else if(post.schedule!==null)post.schedule=null;
     });
     obj.ideas.forEach(function(idea){
       if(!idea.pillar)idea.pillar='p1';
@@ -280,6 +292,128 @@
     return new Date(ts).toLocaleDateString('it-IT',{day:'numeric',month:'short'});
   }
 
+  /* ---------- v4.0: utilità data/ora, stato programmazione, live ---------- */
+  function pad2(n){return (n<10?'0':'')+n}
+  function parseLocalDateTime(v){
+    var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(v||'').trim());
+    if(!m)return NaN;
+    var y=+m[1],mo=+m[2],d=+m[3],h=+m[4],mi=+m[5];
+    if(mo<1||mo>12||d<1||d>31||h>23||mi>59)return NaN;
+    var dt=new Date(y,mo-1,d,h,mi,0,0);
+    if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d||dt.getHours()!==h||dt.getMinutes()!==mi)return NaN;
+    return dt.getTime();
+  }
+  function toLocalInput(ts){var dt=new Date(ts);return dt.getFullYear()+'-'+pad2(dt.getMonth()+1)+'-'+pad2(dt.getDate())+'T'+pad2(dt.getHours())+':'+pad2(dt.getMinutes())}
+  function fmtDateTime(ts,short){
+    var dt=new Date(ts);if(isNaN(dt.getTime()))return '';
+    try{
+      var opt=short?{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}:{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'};
+      return dt.toLocaleString('it-IT',opt).replace(',',' ·');
+    }catch(err){return dt.toLocaleString()}
+  }
+  function fmtClock(ts){var dt=new Date(ts);try{return dt.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}catch(err){return pad2(dt.getHours())+':'+pad2(dt.getMinutes())}}
+  function untilLabel(ts){
+    var diff=ts-Date.now();
+    if(diff<=0)return 'orario passato';
+    var mins=Math.round(diff/60000);if(mins<60)return 'tra '+mins+' min';
+    var hrs=Math.round(diff/3600000);if(hrs<24)return 'tra '+hrs+' h';
+    var days=Math.round(diff/86400000);if(days<=60)return 'tra '+days+' g';
+    return 'tra '+Math.round(days/30)+' mesi';
+  }
+  function scheduleState(post){
+    var s=post&&post.schedule;if(!s||!s.at)return {key:'none',label:''};
+    if(post.status==='published')return {key:'published',label:'Pubblicato',at:s.at};
+    if(s.linkedin)return {key:'linkedin',label:'Programmato su LinkedIn',at:s.at};
+    if(s.at<=Date.now())return {key:'due',label:'Da confermare',at:s.at};
+    return {key:'requested',label:'Da inviare a Twin',at:s.at};
+  }
+  function statusBadgeHTML(post){
+    if(post.status==='published')return '<span class="badge badge-mint">Pubblicato</span>';
+    var st=scheduleState(post);
+    if(st.key==='linkedin')return '<span class="badge badge-mint">Programmato</span>';
+    if(st.key==='requested')return '<span class="badge badge-accent">Da inviare</span>';
+    if(st.key==='due')return '<span class="badge badge-coral">Da confermare</span>';
+    return '<span class="badge badge-accent">Approvato</span>';
+  }
+  function dueLineHTML(post){
+    if(post.status==='published')return 'Pubblicato con successo';
+    if(post.schedule){
+      var st=scheduleState(post);
+      if(st.key==='linkedin')return 'Programmato: <strong>'+esc(fmtDateTime(post.schedule.at))+'</strong>';
+      if(st.key==='due')return 'Orario passato: <strong>'+esc(fmtDateTime(post.schedule.at))+'</strong> · da confermare';
+      return 'Da inviare a Twin: <strong>'+esc(fmtDateTime(post.schedule.at))+'</strong>';
+    }
+    return 'In uscita: <strong>'+esc(post.day)+' ore '+esc(post.time)+'</strong>';
+  }
+  function liveKpis(){
+    var d=live.data;if(!d||typeof d!=='object')return null;
+    var w=d.windows||{},w90=w['90d']||null;
+    if(!w90)return null;
+    var acc=d.account||{};
+    var imp=Number(w90.impressions)||0;
+    var eng=w90.engagementRate!==undefined?Number(w90.engagementRate)||0:(imp?((Number(w90.interactions)||0)/imp*100):0);
+    return {impressions:imp,engagement:eng,followers:Number(acc.followers)||0,real:true,source:'live',windowLabel:w90.label||'Ultimi 90 giorni'};
+  }
+  function applyLive(d){
+    if(!d||typeof d!=='object')return false;
+    var changed=false;
+    (Array.isArray(d.published)?d.published:[]).forEach(function(entry){
+      if(!entry||!entry.postId)return;
+      var post=state.posts.filter(function(p){return p.id===entry.postId})[0];if(!post)return;
+      var at=Date.parse(entry.at||entry.publishedAt||'');if(isNaN(at))at=post.publishedAt||Date.now();
+      if(post.status!=='published'){post.status='published';post.publishedAt=at;changed=true}
+      post.checklist=post.checklist||{};if(!post.checklist.scheduled){post.checklist.scheduled=true;changed=true}
+      if(entry.metrics&&typeof entry.metrics==='object'){
+        var m=entry.metrics,cur=post.metrics||{};
+        var next={impressions:Number(m.impressions)||cur.impressions||0,engagement:m.engagement!==undefined?(Number(m.engagement)||0):(cur.engagement||0),followers:m.followers!==undefined?(Number(m.followers)||0):(cur.followers||0),bestTime:m.bestTime||cur.bestTime||post.time,updatedAt:Date.now(),source:'linkedin'};
+        if(JSON.stringify(cur)!==JSON.stringify(next)){post.metrics=next;changed=true}
+      }
+    });
+    (Array.isArray(d.schedule)?d.schedule:[]).forEach(function(entry){
+      if(!entry||!entry.postId)return;
+      var post=state.posts.filter(function(p){return p.id===entry.postId})[0];if(!post)return;
+      var at=Date.parse(entry.at||'');if(isNaN(at))return;
+      var cur=post.schedule||{};
+      var local=entry.local||toLocalInput(at);
+      var setAt=entry.setAt?Date.parse(entry.setAt):NaN;
+      var next={local:local,at:at,timezone:entry.timezone||'Europe/Rome',createdAt:cur.createdAt||Date.now(),linkedin:true,linkedinSetAt:isNaN(setAt)?Date.now():setAt};
+      if(cur.local!==next.local||!cur.linkedin)changed=true;
+      post.schedule=next;
+      post.checklist=post.checklist||{};if(!post.checklist.scheduled){post.checklist.scheduled=true;changed=true}
+    });
+    return changed;
+  }
+  function liveUpdatedText(){
+    var d=live.data;if(!d)return '';
+    var upd=Date.parse(d.updatedAt||'');if(isNaN(upd))upd=live.fetchedAt||Date.now();
+    return 'Snapshot LinkedIn: '+fmtDateTime(upd,true)+(live.fetchedAt?' · letto da Miró alle '+fmtClock(live.fetchedAt):'');
+  }
+  function refreshLive(opts){
+    opts=opts||{};
+    if(typeof fetch!=='function'){live.status='error';live.error='fetch non disponibile';return}
+    if(live.status==='loading')return;
+    live.status='loading';live.error=null;
+    if(opts.ui)render();
+    fetch('metrics.json?t='+Date.now(),{cache:'no-store',headers:{'Accept':'application/json'}})
+      .then(function(res){if(!res||!res.ok)throw new Error('HTTP '+(res?res.status:'?'));return res.json()})
+      .then(function(data){
+        live.data=data||{};live.status='ok';live.fetchedAt=Date.now();
+        var changed=false;try{changed=applyLive(live.data)}catch(err){}
+        if(changed)saveState();
+        render();
+        if(opts.notify)toast('Insights aggiornati: '+liveUpdatedText());
+      })
+      .catch(function(err){
+        live.status='error';live.error=String((err&&err.message)||err||'Errore');render();
+        if(opts.notify)toast('Aggiornamento non riuscito: riprovo tra poco.');
+      });
+  }
+  function startLiveAutoRefresh(){
+    if(liveTimer)clearInterval(liveTimer);
+    liveTimer=setInterval(function(){try{if(document.visibilityState!=='hidden')refreshLive()}catch(err){}},60000);
+    try{document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')refreshLive()})}catch(err){}
+  }
+
   function pillarById(id){return (state.profile&&state.profile.pillars||[]).filter(function(p){return p.id===id})[0]||{id:id||'p1',name:'Altro',color:'blue'}}
   function pillarName(id){return pillarById(id).name}
   function pillarBadge(id){var c=pillarById(id).color;return c==='coral'?'badge-coral':c==='mint'?'badge-mint':'badge-accent'}
@@ -292,6 +426,8 @@
   function postForWeek(w){return state.posts.filter(function(p){return p.week===w&&(p.status==='approved'||p.status==='published')})[0]||null}
   function realMetricsPosts(){return publishedPosts().filter(function(p){return p.metrics&&Number(p.metrics.impressions)>0})}
   function effectiveKpis(){
+    var lk=liveKpis();
+    if(lk)return lk;
     var list=realMetricsPosts();
     if(list.length){
       var imp=0,engWeighted=0,fol=0,simple=0;
@@ -329,7 +465,12 @@
   function filledChecklistCount(post){var c=post.checklist||{};return ['text','graphic','scheduled'].filter(function(k){return !!c[k]}).length}
   function nextActions(){
     var actions=[],q=approvedQueue();
-    if(q.length){
+    if(q.length&&q[0].schedule){
+      var sp=q[0],sst=scheduleState(sp);
+      if(sst.key==='linkedin')actions.push({icon:'calendar',title:'Post #'+sp.n+' programmato',text:'Esce '+fmtDateTime(sp.schedule.at)+'. Testo e grafica restano modificabili fino ad allora.',action:'open-post',id:sp.id});
+      else if(sst.key==='due')actions.push({icon:'clock',title:'Post #'+sp.n+' da confermare',text:'L’orario previsto è passato: se è online, segnalo come pubblicato.',action:'open-post',id:sp.id});
+      else actions.push({icon:'send',title:'Attiva il post #'+sp.n,text:'Programmazione pronta per '+fmtDateTime(sp.schedule.at)+': invia la coda a Twin.',action:'open-post',id:sp.id});
+    }else if(q.length){
       var p=q[0],missing=[];
       if(!(p.checklist&&p.checklist.text))missing.push('testo');
       if(!(p.checklist&&p.checklist.graphic))missing.push('grafica');
@@ -366,7 +507,7 @@
     var week=Math.max(1,1,published.reduce(function(m,p){return Math.max(m,p.week||1)},1));
     var pct=done?Math.max((done/52)*100,8):0;
     var next=approvedQueue()[0]||null;
-    var nextLabel=next?esc(next.day)+' • '+esc(next.category):'Aggiungi la prossima idea';
+    var nextLabel=next?(next.schedule?esc(fmtDateTime(next.schedule.at,true)):esc(next.day)+' • '+esc(next.category)):'Aggiungi la prossima idea';
     return '<section class="hero" aria-labelledby="heroTitle">'+
       '<div class="hero-top">'+progressRing(week,count)+
         '<div class="hero-actions"><button class="icon-btn" data-action="open-menu" aria-label="Apri il menu">'+icon('menu')+'</button><button class="icon-btn" data-action="open-profile" aria-label="Apri il profilo">'+icon('user')+'</button></div>'+
@@ -414,7 +555,7 @@
   function postWeekHTML(post){
     if(!post)return emptyHTML('sparkles','Nessun post in programma','Trasforma una delle tue idee in un post approvato per vederlo qui.','quick-idea','Aggiungi una idea');
     var published=post.status==='published';
-    var due=published?'Pubblicato con successo':'In uscita: <strong>'+esc(post.day)+' ore '+esc(post.time)+'</strong>';
+    var due=dueLineHTML(post);
     var cta=published?'Apri post':'Vedi e Pubblica';
     return '<section class="card post-week" aria-labelledby="weekPostTitle">'+
       '<div class="post-week-head"><span class="eyebrow-label">Il post della settimana</span><span class="post-week-date">Week '+post.week+' / '+esc(post.month)+'</span></div>'+
@@ -453,11 +594,12 @@
 
   function kpiCardsHTML(){
     var k=effectiveKpis();
-    var tag=k.real?'Dati reali':'Demo';
+    var liveK=k.source==='live';
+    var tag=liveK?'Live · 90 gg':(k.real?'Dati reali':'Demo');
     return '<div class="kpi-grid">'+
       '<div class="kpi"><div class="kpi-label">Impression</div><div class="kpi-value">'+fmtK(k.impressions,true)+'</div><div class="kpi-delta'+(k.real?'':' demo')+'">'+icon('trend')+' '+tag+'</div></div>'+
       '<div class="kpi"><div class="kpi-label">Engagement</div><div class="kpi-value">'+Number(k.engagement||0).toFixed(1)+'%</div><div class="kpi-delta'+(k.real?'':' demo')+'">'+icon('trend')+' '+tag+'</div></div>'+
-      '<div class="kpi"><div class="kpi-label">Follower</div><div class="kpi-value">'+fmtK(k.followers,true)+'</div><div class="kpi-delta'+(k.real?'':' demo')+'">'+icon('trend')+' '+tag+'</div></div>'+
+      '<div class="kpi"><div class="kpi-label">Follower</div><div class="kpi-value">'+fmtK(k.followers,k.source!=='live')+'</div><div class="kpi-delta'+(k.real?'':' demo')+'">'+icon('trend')+' '+tag+'</div></div>'+
     '</div>';
   }
 
@@ -500,7 +642,7 @@
       '<h2 class="post-title" style="margin-top:11px">Post #'+post.n+' • '+esc(post.title)+'</h2>'+
       '<p class="post-excerpt">'+esc(post.excerpt)+'</p>'+
       checklistHTML(post)+
-      '<div class="post-footer"><span class="due">'+icon('clock')+'<span>In uscita: <strong>'+esc(post.day)+' ore '+esc(post.time)+'</strong></span></span><div class="footer-actions"><button class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button class="btn btn-primary" data-action="open-post" data-post="'+esc(post.id)+'">Vedi e Pubblica '+icon('arrow')+'</button></div></div>'+
+      '<div class="post-footer"><span class="due">'+icon('clock')+'<span>'+dueLineHTML(post)+'</span></span><div class="footer-actions"><button class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button class="btn btn-primary" data-action="open-post" data-post="'+esc(post.id)+'">Vedi e Pubblica '+icon('arrow')+'</button></div></div>'+
     '</article>';
   }
 
@@ -533,7 +675,7 @@
     var rows=weeks.map(function(w){
       var post=postForWeek(w);
       var slot=post?
-        '<div class="slot-filled"><button type="button" class="slot-main" data-action="open-post" data-post="'+esc(post.id)+'"><span class="slot-top"><span class="badge '+(post.status==='published'?'badge-mint':'badge-accent')+'">'+(post.status==='published'?'Pubblicato':'Approvato')+'</span><span class="slot-when">'+esc(post.day)+' · '+esc(post.time)+'</span></span><strong class="slot-title">Post #'+post.n+' • '+esc(post.title)+'</strong><span class="slot-sub">'+esc(pillarName(post.pillar))+' · '+esc(post.format||'Testo')+' · '+filledChecklistCount(post)+'/3 pronto</span></button><button type="button" class="btn btn-icon btn-ghost slot-move" data-action="open-reschedule" data-post="'+esc(post.id)+'" aria-label="Sposta post #'+post.n+'">'+icon('calendar')+'</button></div>':
+        '<div class="slot-filled"><button type="button" class="slot-main" data-action="open-post" data-post="'+esc(post.id)+'"><span class="slot-top">'+statusBadgeHTML(post)+'<span class="slot-when">'+esc(post.day)+' · '+esc(post.time)+'</span></span><strong class="slot-title">Post #'+post.n+' • '+esc(post.title)+'</strong><span class="slot-sub">'+esc(pillarName(post.pillar))+' · '+esc(post.format||'Testo')+' · '+filledChecklistCount(post)+'/3 pronto</span></button><button type="button" class="btn btn-icon btn-ghost slot-move" data-action="open-reschedule" data-post="'+esc(post.id)+'" aria-label="Sposta post #'+post.n+'">'+icon('calendar')+'</button></div>':
         '<button type="button" class="slot-empty" data-action="plan-slot" data-week="'+w+'"><span class="slot-plus">'+icon('plus')+'</span><span><strong>Pianifica</strong><small>Slot libero · tocca per creare il post</small></span></button>';
       return '<div class="cal-week"><div class="cal-week-num"><strong>W'+w+'</strong><span>'+esc(monthName.slice(0,3))+'</span></div><div class="cal-slot" data-drop-week="'+w+'">'+slot+'</div></div>';
     }).join('');
@@ -552,7 +694,7 @@
       return '<div class="home-mini-head"><h2>Idee in attesa</h2><span>'+state.ideas.length+' spunti</span></div>'+ideasListHTML();
     }
     if(homeTab==='approvati'){
-      return '<div class="home-mini-head"><h2>Approvati</h2><span>'+approvedQueue().length+' in coda</span></div>'+queueHTML();
+      return '<div class="home-mini-head"><h2>Approvati</h2><span>'+approvedQueue().length+' in coda</span></div>'+scheduledSummaryHTML()+queueHTML();
     }
     return managerBriefHTML()+postWeekHTML(weekPost())+calendarBoardHTML()+overviewHTML();
   }
@@ -597,6 +739,7 @@
   function approvatiViewHTML(){
     var q=approvedQueue(),pub=publishedPosts();
     return pageHeadHTML('Coda di pubblicazione','Approvati','Post pronti per gli ultimi controlli: testo, grafica e programmazione su LinkedIn.')+
+      scheduledSummaryHTML()+
       queueHTML()+
       (pub.length?'<div class="section-title"><h2>Pubblicati</h2><span class="count-pill">'+pub.length+'</span></div><div class="stack">'+pub.map(postPublishedCardHTML).join('')+'</div>':'');
   }
@@ -633,7 +776,7 @@
     var trendSub=realTrend.length>=2?'Ultimi '+realTrend.length+' post · dati inseriti da te':'Ultimi 6 mesi · dati dimostrativi';var trendReal=realTrend.length>=2;
     var formatData=l.has?l.formats.map(function(f){return {name:f.key,value:Number(f.engagement)}}):(a.formats||[]);
     var max=Math.max.apply(null,formatData.map(function(f){return f.value}).concat([1]));
-    var badge=k.real?'<span class="badge badge-mint">'+icon('check')+' Dati reali</span>':'<span class="badge badge-neutral">Dati demo</span>';
+    var badge=k.source==='live'?'<span class="badge badge-mint">'+icon('check')+' Live</span>':(k.real?'<span class="badge badge-mint">'+icon('check')+' Dati reali</span>':'<span class="badge badge-neutral">Dati demo</span>');
     var learn=l.has?
       '<div class="learn-grid">'+
         '<div class="learn-card"><span>Pilastro più forte</span><strong>'+esc(l.topPillar?pillarName(l.topPillar.key):'—')+'</strong><small>'+Number(l.topPillar?l.topPillar.engagement:0).toFixed(1)+'% engagement medio · '+l.topPillar.count+' post</small></div>'+
@@ -643,6 +786,7 @@
       '<div class="learn-empty"><p><strong>Ancora nessun dato reale.</strong> Inserisci impression, engagement e follower di un post pubblicato: Miró calcola cosa funziona e usa quei segnali per ordinare Radar e idee.</p><button type="button" class="btn btn-primary" data-action="edit-metrics" data-post="'+esc((publishedPosts()[0]||{}).id||'')+'"'+(publishedPosts().length?'':' disabled')+'>'+icon('plus')+' Inserisci dati di un post</button></div>';
     var pub=publishedPosts();
     return pageHeadHTML('Analytics','Risultati','Una lettura semplice dei numeri: cosa funziona, cosa spingere e come Miró impara a proporti le idee giuste.')+
+      livePanelHTML()+
       '<section class="card results-hero" aria-labelledby="resultsOverviewTitle">'+
         resultsArtHTML()+
         '<div class="overview-copy"><h2 class="overview-title" id="resultsOverviewTitle">Dati e risultati <span>· Panoramica 2027</span></h2>'+kpiCardsHTML()+'</div>'+
@@ -650,7 +794,7 @@
       '<div class="metric-wide">'+
         '<div class="card metric-card"><div class="label">Impression</div><div class="value">'+fmtK(k.impressions,true)+'</div><div class="delta'+(k.real?'':' demo')+'">'+badge+'</div></div>'+
         '<div class="card metric-card"><div class="label">Engagement</div><div class="value">'+Number(k.engagement||0).toFixed(1)+'%</div><div class="delta'+(k.real?'':' demo')+'">'+badge+'</div></div>'+
-        '<div class="card metric-card"><div class="label">Follower</div><div class="value">'+fmtK(k.followers,true)+'</div><div class="delta'+(k.real?'':' demo')+'">'+badge+'</div></div>'+
+        '<div class="card metric-card"><div class="label">Follower</div><div class="value">'+fmtK(k.followers,k.source!=='live')+'</div><div class="delta'+(k.real?'':' demo')+'">'+badge+'</div></div>'+
       '</div>'+
       '<section class="card panel learning-panel"><div class="panel-head"><div><h2>Cosa funziona per te</h2><p>'+ (l.has?'Calcolato dai dati reali dei tuoi post':'Inserisci i primi dati per attivare l’apprendimento')+'</p></div>'+badge+'</div>'+learn+'</section>'+
       '<section class="card panel"><div class="panel-head"><div><h2>Andamento impression</h2><p>'+trendSub+'</p></div>'+(trendReal?'<span class="badge badge-mint">'+icon('trend')+' Reale</span>':'<span class="badge badge-neutral">Demo</span>')+'</div>'+lineChartHTML(trendPoints)+'</section>'+
@@ -960,7 +1104,7 @@
       var format=val('npFormat')||'Testo';
       var outline=val('npOutline'),cta=val('npCta'),visual=val('npVisual');
       var body=hook+(outline?'\n\n'+outline:'')+(cta?'\n\n'+cta:'');
-      state.posts.push({id:uid('post'),n:n,week:week,month:monthForWeek(week),publishDate:PLAN_DATES[week]||'',title:title,category:pillarName(pillar),pillar:pillar,format:format,day:val('npDay')||'Giovedì',time:val('npTime')||'09:15',status:'approved',platform:'LinkedIn',excerpt:hook,body:body,outline:outline,cta:cta,visual:visual,checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[]});
+      state.posts.push({id:uid('post'),n:n,week:week,month:monthForWeek(week),publishDate:PLAN_DATES[week]||'',title:title,category:pillarName(pillar),pillar:pillar,format:format,day:val('npDay')||'Giovedì',time:val('npTime')||'09:15',status:'approved',platform:'LinkedIn',excerpt:hook,body:body,outline:outline,cta:cta,visual:visual,checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[],schedule:null});
       saveState();closeModal();
       if(preset.week){currentView='piano';homeTab='piano';calMonth=monthIndexForWeek(week);render()}else{currentView='approvati';homeTab='piano';render()}
       toast('Post #'+n+' aggiunto alla settimana '+week+'.');
@@ -1112,6 +1256,126 @@
     }catch(err){toast('Download non disponibile: riprova dal browser.')}
   }
 
+  /* ---------- v4.0: programmazione su LinkedIn ---------- */
+  function schedSectionHTML(post){
+    var published=post.status==='published';
+    var st=scheduleState(post);
+    var s=post.schedule;
+    var badge=published?'<span class="badge badge-mint">'+icon('check')+' Pubblicato</span>':(st.key==='linkedin'?'<span class="badge badge-mint">'+icon('check')+' Attivo su LinkedIn</span>':(st.key==='requested'?'<span class="badge badge-accent">'+icon('clock')+' Da attivare</span>':(st.key==='due'?'<span class="badge badge-coral">'+icon('clock')+' Da confermare</span>':'<span class="badge badge-neutral">Non programmato</span>')));
+    var head='<div class="sched-head"><div><span class="media-kicker">Programmazione <em>automatica</em></span><p>Scegli data e ora: LinkedIn pubblica da solo all’orario scelto.</p></div>'+badge+'</div>';
+    if(published){
+      return '<section class="sched-box" aria-label="Programmazione del post">'+head+'<p class="sched-status">Pubblicato'+(post.publishedAt?' il <strong>'+esc(fmtDateTime(post.publishedAt))+'</strong>':'')+'.</p></section>';
+    }
+    var defDate='',defTime='09:00';
+    if(s&&s.local){var pp=String(s.local).split('T');defDate=pp[0]||'';defTime=pp[1]||'09:00'}
+    else{
+      defDate=/^\d{4}-\d{2}-\d{2}$/.test(String(post.publishDate||''))?post.publishDate:'';
+      defTime=post.time||'09:00';
+      if(!defDate||!(parseLocalDateTime(defDate+'T'+defTime)>Date.now()+15*60000)){defDate=toLocalInput(Date.now()+24*3600000).slice(0,10);defTime=post.time||'09:00'}
+    }
+    var today=toLocalInput(Date.now()).slice(0,10),maxDate=toLocalInput(Date.now()+365*86400000).slice(0,10);
+    var statusLine='';
+    if(st.key==='linkedin')statusLine='Programmato su LinkedIn per <strong>'+esc(fmtDateTime(s.at))+'</strong> ('+esc(untilLabel(s.at))+'). Pubblica LinkedIn: non serve fare altro.';
+    else if(st.key==='requested')statusLine='Ora scelta: <strong>'+esc(fmtDateTime(s.at))+'</strong> ('+esc(untilLabel(s.at))+'). La richiesta è salvata solo qui: tocca <strong>Invia a Twin</strong> per attivarla su LinkedIn.';
+    else if(st.key==='due')statusLine='L’orario previsto (<strong>'+esc(fmtDateTime(s.at))+'</strong>) è passato. Se il post è online, confermalo con “Segna come pubblicato”; altrimenti riprogramma.';
+    else statusLine='Non ancora programmato. Proposta dal piano: <strong>'+esc(fmtDateTime(parseLocalDateTime(defDate+'T'+defTime)||Date.now()))+'</strong>.';
+    var saveLabel=st.key==='none'?'Programma post':(st.key==='linkedin'?'Riprogramma':'Aggiorna programmazione');
+    var actions='<button type="button" class="btn btn-primary" data-action="save-schedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' '+saveLabel+'</button>'+
+      (st.key==='requested'?'<button type="button" class="btn btn-soft" data-action="share-schedule">'+icon('send')+' Invia a Twin</button>':'')+
+      ((st.key==='requested'||st.key==='linkedin')?'<button type="button" class="btn btn-ghost btn-small" data-action="clear-schedule" data-post="'+esc(post.id)+'">Annulla</button>':'');
+    return '<section class="sched-box" aria-label="Programmazione del post">'+head+
+      '<p class="sched-status">'+statusLine+'</p>'+
+      '<div class="sched-fields"><label class="sched-field"><span>Data</span><input type="date" id="schedDate" value="'+esc(defDate)+'" min="'+today+'" max="'+maxDate+'"></label>'+
+      '<label class="sched-field"><span>Ora · Italia</span><input type="time" id="schedTime" value="'+esc(defTime)+'"></label></div>'+
+      '<div class="sched-actions">'+actions+'</div>'+
+      '<p class="media-hint">Fuso orario Europe/Rome. Dopo l’invio a Twin, la programmazione entra nel calendario nativo di LinkedIn e resta attiva anche se chiudi l’app.</p>'+
+    '</section>';
+  }
+
+  function saveSchedule(id){
+    var post=state.posts.filter(function(p){return p.id===id})[0];
+    if(!post){toast('Post non trovato.');return}
+    if(post.status==='published'){toast('Questo post è già pubblicato.');return}
+    var dateEl=document.getElementById('schedDate'),timeEl=document.getElementById('schedTime');
+    var dv=dateEl?String(dateEl.value||'').trim():'',tv=timeEl?String(timeEl.value||'').trim():'';
+    if(!dv||!tv){toast('Scegli data e ora di pubblicazione.');return}
+    var local=dv+'T'+tv.slice(0,5);
+    var ts=parseLocalDateTime(local);
+    if(!ts){toast('Data o ora non valide.');return}
+    if(ts<Date.now()+15*60000){toast('Scegli un orario almeno 15 minuti nel futuro.');return}
+    if(ts>Date.now()+366*86400000){toast('LinkedIn accetta programmazioni fino a circa un anno avanti.');return}
+    post.schedule={local:local,at:ts,timezone:'Europe/Rome',createdAt:Date.now(),linkedin:false};
+    post.checklist=post.checklist||{};
+    var prevScheduled=post.checklist.scheduled;
+    post.checklist.scheduled=true;
+    if(!saveState()){post.schedule=null;post.checklist.scheduled=prevScheduled;toast('Spazio locale esaurito: programmazione non salvata.');return}
+    render();openPost(id);
+    toast('Programmazione salvata: '+fmtDateTime(ts)+'. Tocca “Invia a Twin” per attivarla su LinkedIn.');
+  }
+
+  function clearSchedule(id){
+    var post=state.posts.filter(function(p){return p.id===id})[0];
+    if(!post||!post.schedule)return;
+    var wasLinked=!!post.schedule.linkedin;
+    post.schedule=null;
+    if(post.checklist&&post.status!=='published')post.checklist.scheduled=false;
+    saveState();render();openPost(id);
+    toast(wasLinked?'Programmazione rimossa da Miró. Se è già attiva su LinkedIn, cancellala anche dal calendario di LinkedIn.':'Programmazione annullata.');
+  }
+
+  function scheduleQueue(){
+    return state.posts.filter(function(p){return p.schedule&&p.status!=='published'}).sort(function(a,b){return a.schedule.at-b.schedule.at}).map(function(p){
+      return {id:p.id,n:p.n,title:p.title,local:p.schedule.local,timezone:p.schedule.timezone||'Europe/Rome',at:new Date(p.schedule.at).toISOString(),linkedin:!!p.schedule.linkedin};
+    });
+  }
+  function scheduleQueueText(){
+    var items=scheduleQueue();
+    if(!items.length)return '';
+    var lines=['Miró · coda programmazioni LinkedIn ('+items.length+')'];
+    items.forEach(function(it){lines.push('Post #'+it.n+' · '+it.title+' → '+fmtDateTime(Date.parse(it.at))+' ('+it.timezone+')'+(it.linkedin?' · già su LinkedIn':''))});
+    lines.push('');
+    lines.push(JSON.stringify({app:'Miró',type:'miro.schedule.queue.v1',generatedAt:new Date().toISOString(),items:items}));
+    return lines.join('\n');
+  }
+  function shareSchedule(){
+    var text=scheduleQueueText();
+    if(!text){toast('Nessun post programmato da inviare.');return}
+    function copyFallback(){
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){toast('Coda copiata: incollala nella chat di Twin.')},function(){toast('Copia non disponibile: riprova dal browser.')});
+      }else toast('Copia non disponibile: riprova dal browser.');
+    }
+    if(navigator.share){
+      navigator.share({title:'Miró · programmazioni LinkedIn',text:text}).then(function(){toast('Coda condivisa. Se l’hai inviata a Twin, la attivo appena la ricevo.')},function(err){if(err&&err.name==='AbortError')return;copyFallback()});
+    }else copyFallback();
+  }
+
+  function scheduledPosts(){return state.posts.filter(function(p){return p.schedule&&p.status!=='published'}).sort(function(a,b){return a.schedule.at-b.schedule.at})}
+  function scheduledSummaryHTML(){
+    var list=scheduledPosts();if(!list.length)return '';
+    return '<section class="card sched-summary" aria-labelledby="schedSumTitle"><div class="panel-head"><div><span class="kicker">Calendario di pubblicazione</span><h2 id="schedSumTitle">Prossime pubblicazioni</h2><p>'+list.length+' post in programma · tocca per aprire</p></div></div><div class="sched-list">'+list.map(function(p){
+      return '<button type="button" class="sched-row" data-action="open-post" data-post="'+esc(p.id)+'"><span class="sched-row-date"><strong>'+esc(fmtDateTime(p.schedule.at))+'</strong><small>'+esc(untilLabel(p.schedule.at))+' · Post #'+p.n+'</small></span>'+statusBadgeHTML(p)+'</button>';
+    }).join('')+'</div></section>';
+  }
+
+  function livePanelHTML(){
+    var d=live.data,status=live.status;
+    var pill=status==='error'?'<span class="live-pill offline"><i></i>Offline</span>':(d?'<span class="live-pill"><i></i>Live</span>':'<span class="live-pill idle"><i></i>In attesa</span>');
+    var sub=d?esc(liveUpdatedText()):(status==='error'?'Snapshot non raggiungibile: riprovo tra poco.':'Leggo lo snapshot live di LinkedIn…');
+    var head='<div class="panel-head"><div><span class="kicker">LinkedIn · insights</span><h2 id="liveTitle">Insights in tempo reale</h2><p id="liveStamp">'+sub+'</p></div>'+pill+'</div>';
+    var btn='<div class="live-actions"><button type="button" class="btn btn-outline btn-small" data-action="refresh-live">'+icon('reset')+' Aggiorna ora</button></div>';
+    if(!d)return '<section class="card live-panel" aria-labelledby="liveTitle">'+head+btn+'</section>';
+    var acc=d.account||{},w=d.windows||{},w7=w['7d']||{},w90=w['90d']||{};
+    var tiles='<div class="live-grid">'+
+      '<div class="live-tile"><span>Impression · 7 gg</span><strong>'+fmtInt(w7.impressions||0)+'</strong><small>'+fmtInt(w90.impressions||0)+' negli ultimi 90 giorni</small></div>'+
+      '<div class="live-tile"><span>Interazioni · 90 gg</span><strong>'+fmtInt(w90.interactions!==undefined?w90.interactions:0)+'</strong><small>'+Number(w90.engagementRate||0).toFixed(1)+'% engagement</small></div>'+
+      '<div class="live-tile"><span>Visite al profilo</span><strong>'+fmtInt(acc.profileViews||0)+'</strong><small>persone che hanno aperto il profilo</small></div>'+
+      '<div class="live-tile"><span>Follower</span><strong>'+fmtInt(acc.followers||0)+'</strong><small>'+(acc.headline?esc(acc.headline):'totale sul profilo')+'</small></div>'+
+    '</div>';
+    var note='<p class="live-note">'+icon('clock')+' Dati letti dalla sezione Analisi di LinkedIn. Con l’app aperta Miró ricontrolla lo snapshot ogni 60 secondi; la fonte viene aggiornata dal sync.</p>';
+    return '<section class="card live-panel" aria-labelledby="liveTitle">'+head+tiles+note+btn+'</section>';
+  }
+
   /* ---------- Anteprima, pubblicazione, metriche ---------- */
   function bindPostEditor(id){
     var ta=document.getElementById('postBody');if(!ta)return;
@@ -1146,11 +1410,11 @@
     var metricsBox=m&&Number(m.impressions)>0?'<div class="metrics-inline"><span><strong>'+fmtInt(m.impressions)+'</strong> impression</span><span><strong>'+Number(m.engagement||0).toFixed(1)+'%</strong> engagement</span><span><strong>'+(Number(m.followers)>0?'+':'')+fmtInt(m.followers||0)+'</strong> follower</span>'+(m.bestTime?'<span><strong>'+esc(m.bestTime)+'</strong> orario migliore</span>':'')+'</div>':'';
     var copyText=post.body||post.excerpt||'';
     var editor='<div class="post-edit"><div class="field"><label for="postBody">Testo del post</label><textarea id="postBody" maxlength="3000" placeholder="Scrivi qui il testo del post…">'+esc(copyText)+'</textarea></div><div class="post-edit-row"><span class="post-edit-hint">Modifica il testo e salva: resta salvato su questo dispositivo.</span><button type="button" class="btn btn-soft btn-small" data-action="save-post-text" data-post="'+esc(post.id)+'">'+icon('save')+' Salva testo</button></div></div>';
-    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+editor+checklistHTML(post)+mediaSectionHTML(post)+metricsBox+'</div>';
+    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+editor+checklistHTML(post)+schedSectionHTML(post)+mediaSectionHTML(post)+metricsBox+'</div>';
     var actions='<div class="sheet-actions"><button type="button" class="btn btn-outline" data-action="copy-post" data-post="'+esc(post.id)+'">'+icon('copy')+' Copia testo</button>'+
       '<a class="btn btn-outline" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">'+icon('external')+' Apri LinkedIn</a>'+
       (published?'<button type="button" class="btn btn-primary" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('results')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button>':'<button type="button" class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button type="button" class="btn btn-primary" data-action="publish-post" data-post="'+esc(post.id)+'">'+icon('send')+' Segna come pubblicato</button>')+'</div>';
-    var note=published?'Pubblicato. Inserisci impression, engagement, follower e orario migliore: Miró impara da questi numeri.':'Controlla testo e grafica, copia il testo su LinkedIn e poi segna il post come pubblicato.';
+    var note=published?'Pubblicato. Inserisci impression, engagement, follower e orario migliore: Miró impara da questi numeri.':'Controlla testo e grafica, scegli data e ora nella sezione Programmazione e conferma con “Segna come pubblicato” solo quando il post è davvero online.';
     openModal(head+preview+actions+'<div class="sheet-note">'+note+'</div>','post:'+post.id,'Anteprima post');
     bindMedia(post.id);
     bindPostEditor(post.id);
@@ -1197,7 +1461,7 @@
     var cats=pillarName(idea.pillar||'p1');
     state.ideas.splice(idx,1);
     var body=(idea.note||idea.title)+(idea.outline?'\n\n'+idea.outline:'')+(idea.cta?'\n\n'+idea.cta:'');
-    state.posts.push({id:uid('post'),n:n,week:w,month:monthForWeek(w),publishDate:PLAN_DATES[w]||'',title:idea.title,category:cats,pillar:idea.pillar||'p1',format:idea.format||'Testo',day:'Giovedì',time:'09:15',status:'approved',platform:'LinkedIn',excerpt:idea.note||idea.title,body:body,outline:idea.outline||'',cta:idea.cta||'',visual:idea.visual||'',checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[]});
+    state.posts.push({id:uid('post'),n:n,week:w,month:monthForWeek(w),publishDate:PLAN_DATES[w]||'',title:idea.title,category:cats,pillar:idea.pillar||'p1',format:idea.format||'Testo',day:'Giovedì',time:'09:15',status:'approved',platform:'LinkedIn',excerpt:idea.note||idea.title,body:body,outline:idea.outline||'',cta:idea.cta||'',visual:idea.visual||'',checklist:{text:false,graphic:false,scheduled:false},publishedAt:null,metrics:null,images:[],schedule:null});
     saveState();
     if(stay){currentView='piano';homeTab='piano';calMonth=monthIndexForWeek(w);render();toast('Idea pianificata nella settimana '+w+': post #'+n+'.')}
     else{currentView='approvati';homeTab='piano';render();toast('Idea trasformata nel post #'+n+' · settimana '+w+'.')}
@@ -1300,6 +1564,14 @@
     else if(action==='save-post-text'){var saveId=actionEl.getAttribute('data-post');if(persistPostText(saveId)){render();openPost(saveId);toast('Testo del post salvato.')}}
     else if(action==='copy-post'){var copyId=actionEl.getAttribute('data-post');if(persistPostText(copyId)){var p=state.posts.filter(function(x){return x.id===copyId})[0];if(p)copyPostText(p)}}
     else if(action==='publish-post'){publishPost(actionEl.getAttribute('data-post'))}
+    else if(action==='save-schedule'){saveSchedule(actionEl.getAttribute('data-post'))}
+    else if(action==='clear-schedule'){clearSchedule(actionEl.getAttribute('data-post'))}
+    else if(action==='share-schedule'){shareSchedule()}
+    else if(action==='refresh-live'){refreshLive({notify:true,ui:true})}
+    else if(action==='save-schedule'){saveSchedule(actionEl.getAttribute('data-post'))}
+    else if(action==='clear-schedule'){clearSchedule(actionEl.getAttribute('data-post'))}
+    else if(action==='share-schedule'){shareSchedule()}
+    else if(action==='refresh-live'){refreshLive({notify:true,ui:true})}
     else if(action==='promote-idea'){promoteIdea(actionEl.getAttribute('data-id'))}
     else if(action==='delete-idea'){deleteIdea(actionEl.getAttribute('data-id'))}
     else if(action==='reset-demo'){resetDemo()}
@@ -1379,5 +1651,7 @@
   }
 
   render();
+  refreshLive();
+  startLiveAutoRefresh();
   playWelcome();
 })();
