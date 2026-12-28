@@ -1364,16 +1364,40 @@
   }
 
   function mediaFile(img){
-    try{
-      if(typeof File!=='function')return null;
-      var data=String(img&&img.dataUrl||''),comma=data.indexOf(',');
-      if(comma<0)return null;
-      var head=data.slice(0,comma),body=data.slice(comma+1);
-      var mime=(head.match(/data:([^;]+)/)||[])[1]||img.type||'image/webp';
-      var bin=atob(body),arr=new Uint8Array(bin.length);
-      for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-      return new File([arr],mediaFilename(img),{type:mime});
-    }catch(err){return null}
+    return new Promise(function(resolve){
+      var original=null;
+      try{
+        if(typeof File==='function'){
+          var data=String(img&&img.dataUrl||''),comma=data.indexOf(',');
+          if(comma>=0){
+            var head=data.slice(0,comma),body=data.slice(comma+1);
+            var mime=(head.match(/data:([^;]+)/)||[])[1]||img.type||'image/webp';
+            var bin=atob(body),arr=new Uint8Array(bin.length);
+            for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+            original=new File([arr],mediaFilename(img),{type:mime});
+          }
+        }
+      }catch(err){}
+      function done(file){resolve(file||original)}
+      try{
+        if(!original||typeof Image!=='function'){done(original);return}
+        var image=new Image();
+        image.onerror=function(){done(original)};
+        image.onload=function(){
+          try{
+            var canvas=document.createElement('canvas');canvas.width=image.naturalWidth||image.width;canvas.height=image.naturalHeight||image.height;
+            var ctx=canvas.getContext('2d');if(!ctx){done(original);return}
+            ctx.drawImage(image,0,0,canvas.width,canvas.height);
+            if(!canvas.toBlob){done(original);return}
+            canvas.toBlob(function(blob){
+              if(!blob){done(original);return}
+              try{done(new File([blob],mediaFilename(img).replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}))}catch(err){done(original)}
+            },'image/jpeg',0.9);
+          }catch(err){done(original)}
+        };
+        image.src=img.dataUrl;
+      }catch(err){done(original)}
+    });
   }
 
   function copyPostHandoff(text,withImages){
@@ -1392,20 +1416,22 @@
     if(ta&&!persistPostText(id))return;
     post=state.posts.filter(function(p){return p.id===id})[0];
     var text=postShareText(post);
-    var files=(post.images||[]).map(mediaFile).filter(function(f){return !!f});
     var title='Miró · Post #'+post.n+' · '+post.title;
-    function fallback(){copyPostHandoff(text,files.length>0)}
-    if(navigator.share){
-      var payload={title:title,text:text},withFiles=false;
-      try{if(files.length&&navigator.canShare&&navigator.canShare({files:files})){payload.files=files;withFiles=true}}catch(err){}
-      navigator.share(payload).then(function(){
-        toast(withFiles?'Post con testo e immagine condiviso. Se l’hai inviato a Twin, lo aggiorno appena arriva.':'Post condiviso. Se l’immagine manca, allegala dalla sezione Grafica.');
-      },function(err){
-        if(err&&err.name==='AbortError')return;
-        if(withFiles){navigator.share({title:title,text:text}).then(function(){toast('Testo condiviso. Allega l’immagine dalla sezione Grafica.')},function(e2){if(!e2||e2.name!=='AbortError')fallback()})}
-        else fallback();
-      });
-    }else fallback();
+    Promise.all((post.images||[]).map(mediaFile)).then(function(files){
+      files=files.filter(function(f){return !!f});
+      function fallback(){copyPostHandoff(text,files.length>0)}
+      if(navigator.share){
+        var payload={title:title,text:text},withFiles=false;
+        try{if(files.length&&navigator.canShare&&navigator.canShare({files:files})){payload.files=files;withFiles=true}}catch(err){}
+        navigator.share(payload).then(function(){
+          toast(withFiles?'Post con testo e immagine condiviso. Se l’hai inviato a Twin, lo aggiorno appena arriva.':'Post condiviso. Se l’immagine manca, allegala dalla sezione Grafica.');
+        },function(err){
+          if(err&&err.name==='AbortError')return;
+          if(withFiles){navigator.share({title:title,text:text}).then(function(){toast('Testo condiviso. Allega l’immagine dalla sezione Grafica.')},function(e2){if(!e2||e2.name!=='AbortError')fallback()})}
+          else fallback();
+        });
+      }else fallback();
+    });
   }
 
   function shareSchedule(){
