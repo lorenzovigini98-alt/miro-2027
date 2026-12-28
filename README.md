@@ -8,7 +8,14 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 
 > Il repo resta `miro-2027` senza accento per tenere stabile l’URL; il nome dell’app è **Miró**.
 
-## Funzioni v3.7
+## Funzioni v4.0
+
+- **Programma il post**: nella scheda di ogni post, sezione Programmazione, scegli data e ora. Miró salva la richiesta, mostra le “Prossime pubblicazioni” e tiene il post tra gli Approvati finché non è davvero online: “Segna come pubblicato” resta l’unica conferma di fatto.
+- **Pubblicazione automatica**: con “Invia a Twin” la coda arriva a Twin, che mette ogni post approvato nel calendario nativo di LinkedIn. Da lì pubblica LinkedIn all’ora scelta, anche con l’app chiusa. Il file `metrics.json` (sezione `schedule`) riporta quali programmazioni sono attive e `published` quali sono usciti.
+- **Insights live**: la schermata Risultati legge `metrics.json` (snapshot di LinkedIn → Analisi) a ogni apertura, ogni 60 secondi e con “Aggiorna ora”. L’interfaccia mostra l’ora dell’ultimo dato e passa i KPI a “Live · 90 gg”. Non è uno stream ufficiale: la fonte è aggiornata dal sync di Twin.
+- **Formato del file live**: `updatedAt`, `account` (follower, visite al profilo), `windows.7d/90d` (impression, interazioni, engagement), `schedule`, `published`.
+
+## Funzioni v3.7 (invariate)
 
 - **Testo dei post modificabile**: nella scheda di ogni post il testo è in un campo editabile con pulsante “Salva testo”. La modifica resta in `miro.v2`, aggiorna subito copia e pubblicazione e segna “Testo pronto”.
 
@@ -46,12 +53,14 @@ https://lorenzovigini98-alt.github.io/miro-2027/
 ## Limiti attuali
 
 - Il Radar è un seed curato il 22/12/2026: l’aggiornamento automatico da LinkedIn e da altre fonti richiede un job esterno o un backend.
-- I KPI sono manuali finché non viene attivato il sync dal browser LinkedIn; i valori demo sono etichettati come tali.
+- Gli insights live sono uno snapshot periodico di LinkedIn → Analisi: non esiste un’API ufficiale per le statistiche del profilo personale e Miró, essendo una PWA statica, non può leggere LinkedIn da sola. Rilegge lo snapshot ogni 60 s; la freschezza dipende dal sync di Twin.
+- La programmazione salvata in Miró è una richiesta: diventa attiva su LinkedIn solo dopo “Invia a Twin”. `metrics.json` riporta lo stato reale.
+- I KPI restano manuali se `metrics.json` non è disponibile; i valori demo sono etichettati come tali.
 - Le immagini allegate restano in localStorage (`miro.v2`), quindi valgono su questo dispositivo e consumano la quota del browser (circa 5 MB): Miró comprime e avvisa se lo spazio è quasi pieno.
 
 ## File
 
 - `index.html` — shell PWA
-- `styles.css` — design token, componenti e responsive
-- `app.js` / `app.v37.js` — stato locale, piano 2027, rendering, calcolo apprendimento e interazioni
+- `styles.css` / `styles.v40.css` — design token, componenti e responsive
+- `app.js` / `app.v40.js` — stato locale, programmazione, live, piano 2027, rendering, calcolo apprendimento e interazioni
 - `manifest.json`, `sw.js`, `assets/` — installabilità, cache e immagini
