@@ -226,7 +226,16 @@
       if(typeof post.outline!=='string')post.outline=post.excerpt||'';
       if(typeof post.cta!=='string')post.cta='';
       if(typeof post.visual!=='string')post.visual='';
-      if(typeof post.bodyEdited!=='boolean')post.bodyEdited=false;
+      if(typeof post.bodyEdited!=='boolean'){
+        var sourcePost=null;
+        if(PLAN_2027&&Array.isArray(PLAN_2027.posts)){
+          for(var pi=0;pi<PLAN_2027.posts.length;pi++){
+            if(Number(PLAN_2027.posts[pi].week)===Number(post.week)){sourcePost=PLAN_2027.posts[pi];break}
+          }
+        }
+        post.bodyEdited=!!(sourcePost&&String(post.body||'').trim()!==String(sourcePost.copy_editable||'').trim());
+        if(post.bodyEdited&&post.originalBrief===undefined)post.originalBrief={excerpt:sourcePost.scene_hook||post.excerpt||'',outline:sourcePost.metaphor_connection||post.outline||'',cta:'',visual:sourcePost.image_description||post.visual||''};
+      }
       if(post.originalBrief===undefined)post.originalBrief=null;
       if(typeof post.contentUpdatedAt!=='number')post.contentUpdatedAt=0;
       if(!post.checklist||typeof post.checklist!=='object')post.checklist={text:false,graphic:false,scheduled:false};
