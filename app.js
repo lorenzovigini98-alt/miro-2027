@@ -226,6 +226,9 @@
       if(typeof post.outline!=='string')post.outline=post.excerpt||'';
       if(typeof post.cta!=='string')post.cta='';
       if(typeof post.visual!=='string')post.visual='';
+      if(typeof post.bodyEdited!=='boolean')post.bodyEdited=false;
+      if(post.originalBrief===undefined)post.originalBrief=null;
+      if(typeof post.contentUpdatedAt!=='number')post.contentUpdatedAt=0;
       if(!post.checklist||typeof post.checklist!=='object')post.checklist={text:false,graphic:false,scheduled:false};
       if(post.metrics===undefined)post.metrics=null;
       if(!Array.isArray(post.images))post.images=[];
@@ -236,6 +239,7 @@
           if(typeof post.schedule.at!=='number'||!isFinite(post.schedule.at))post.schedule.at=parseLocalDateTime(post.schedule.local)||0;
           if(!post.schedule.timezone)post.schedule.timezone='Europe/Rome';
           if(typeof post.schedule.linkedin!=='boolean')post.schedule.linkedin=false;
+          if(typeof post.schedule.needsUpdate!=='boolean')post.schedule.needsUpdate=false;
           if(!post.schedule.at){try{post.schedule=null}catch(err){}}
         }
       }else if(post.schedule!==null)post.schedule=null;
@@ -324,6 +328,7 @@
     var s=post&&post.schedule;if(!s||!s.at)return {key:'none',label:''};
     if(post.status==='published')return {key:'published',label:'Pubblicato',at:s.at};
     if(s.linkedin)return {key:'linkedin',label:'Programmato su LinkedIn',at:s.at};
+    if(s.needsUpdate)return {key:'stale',label:'Da aggiornare su LinkedIn',at:s.at};
     if(s.at<=Date.now())return {key:'due',label:'Da confermare',at:s.at};
     return {key:'requested',label:'Da inviare a Twin',at:s.at};
   }
@@ -331,6 +336,7 @@
     if(post.status==='published')return '<span class="badge badge-mint">Pubblicato</span>';
     var st=scheduleState(post);
     if(st.key==='linkedin')return '<span class="badge badge-mint">Programmato</span>';
+    if(st.key==='stale')return '<span class="badge badge-coral">Da aggiornare</span>';
     if(st.key==='requested')return '<span class="badge badge-accent">Da inviare</span>';
     if(st.key==='due')return '<span class="badge badge-coral">Da confermare</span>';
     return '<span class="badge badge-accent">Approvato</span>';
@@ -340,6 +346,7 @@
     if(post.schedule){
       var st=scheduleState(post);
       if(st.key==='linkedin')return 'Programmato: <strong>'+esc(fmtDateTime(post.schedule.at))+'</strong>';
+      if(st.key==='stale')return 'Da aggiornare su LinkedIn: <strong>testo o immagine cambiati</strong>';
       if(st.key==='due')return 'Orario passato: <strong>'+esc(fmtDateTime(post.schedule.at))+'</strong> · da confermare';
       return 'Da inviare a Twin: <strong>'+esc(fmtDateTime(post.schedule.at))+'</strong>';
     }
@@ -376,8 +383,10 @@
       var cur=post.schedule||{};
       var local=entry.local||toLocalInput(at);
       var setAt=entry.setAt?Date.parse(entry.setAt):NaN;
-      var next={local:local,at:at,timezone:entry.timezone||'Europe/Rome',createdAt:cur.createdAt||Date.now(),linkedin:true,linkedinSetAt:isNaN(setAt)?Date.now():setAt};
-      if(cur.local!==next.local||!cur.linkedin)changed=true;
+      var contentAt=Number(post.contentUpdatedAt)||0;
+      var stale=!!(contentAt&&(!isNaN(setAt)?contentAt>setAt+500:!!cur.needsUpdate));
+      var next={local:local,at:at,timezone:entry.timezone||'Europe/Rome',createdAt:cur.createdAt||Date.now(),linkedin:!stale,needsUpdate:stale,linkedinSetAt:isNaN(setAt)?Date.now():setAt};
+      if(cur.local!==next.local||cur.linkedin!==next.linkedin||!!cur.needsUpdate!==stale)changed=true;
       post.schedule=next;
       post.checklist=post.checklist||{};if(!post.checklist.scheduled){post.checklist.scheduled=true;changed=true}
     });
@@ -1232,7 +1241,7 @@
         });
         if(!added){post.images=snapshot;toast(tooHeavy?'Spazio locale quasi pieno: rimuovi qualche immagine o usa file più leggeri.':'Impossibile leggere le immagini selezionate.');return}
         if(!saveState()){post.images=snapshot;toast('Spazio locale esaurito: rimuovi un’immagine e riprova.');return}
-        post.checklist=post.checklist||{};post.checklist.graphic=true;saveState();render();openPost(postId);
+        post.checklist=post.checklist||{};post.checklist.graphic=true;post.contentUpdatedAt=Date.now();invalidateLinkedInSchedule(post);saveState();render();openPost(postId);
         toast('Aggiunte '+added+(added===1?' immagine':' immagini')+(skipped?' · '+skipped+' ignorate':'')+'.');
       });
     });
@@ -1243,6 +1252,7 @@
     var before=post.images.length;post.images=post.images.filter(function(img){return img.id!==mediaId});
     if(post.images.length===before)return;
     if(!post.images.length&&post.checklist)post.checklist.graphic=false;
+    post.contentUpdatedAt=Date.now();invalidateLinkedInSchedule(post);
     if(!saveState()){toast('Impossibile salvare la modifica.');return}
     render();openPost(postId);toast('Immagine rimossa.');
   }
@@ -1261,7 +1271,7 @@
     var published=post.status==='published';
     var st=scheduleState(post);
     var s=post.schedule;
-    var badge=published?'<span class="badge badge-mint">'+icon('check')+' Pubblicato</span>':(st.key==='linkedin'?'<span class="badge badge-mint">'+icon('check')+' Attivo su LinkedIn</span>':(st.key==='requested'?'<span class="badge badge-accent">'+icon('clock')+' Da attivare</span>':(st.key==='due'?'<span class="badge badge-coral">'+icon('clock')+' Da confermare</span>':'<span class="badge badge-neutral">Non programmato</span>')));
+    var badge=published?'<span class="badge badge-mint">'+icon('check')+' Pubblicato</span>':(st.key==='linkedin'?'<span class="badge badge-mint">'+icon('check')+' Attivo su LinkedIn</span>':(st.key==='stale'?'<span class="badge badge-coral">'+icon('clock')+' Da aggiornare</span>':(st.key==='requested'?'<span class="badge badge-accent">'+icon('clock')+' Da attivare</span>':(st.key==='due'?'<span class="badge badge-coral">'+icon('clock')+' Da confermare</span>':'<span class="badge badge-neutral">Non programmato</span>'))));
     var head='<div class="sched-head"><div><span class="media-kicker">Programmazione <em>automatica</em></span><p>Scegli data e ora: LinkedIn pubblica da solo all’orario scelto.</p></div>'+badge+'</div>';
     if(published){
       return '<section class="sched-box" aria-label="Programmazione del post">'+head+'<p class="sched-status">Pubblicato'+(post.publishedAt?' il <strong>'+esc(fmtDateTime(post.publishedAt))+'</strong>':'')+'.</p></section>';
@@ -1276,19 +1286,20 @@
     var today=toLocalInput(Date.now()).slice(0,10),maxDate=toLocalInput(Date.now()+365*86400000).slice(0,10);
     var statusLine='';
     if(st.key==='linkedin')statusLine='Programmato su LinkedIn per <strong>'+esc(fmtDateTime(s.at))+'</strong> ('+esc(untilLabel(s.at))+'). Pubblica LinkedIn: non serve fare altro.';
+    else if(st.key==='stale')statusLine='Testo o immagine modificati dopo la programmazione. LinkedIn ha ancora la versione precedente: tocca <strong>Invia a Twin</strong> per aggiornarla.';
     else if(st.key==='requested')statusLine='Ora scelta: <strong>'+esc(fmtDateTime(s.at))+'</strong> ('+esc(untilLabel(s.at))+'). La richiesta è salvata solo qui: tocca <strong>Invia a Twin</strong> per attivarla su LinkedIn.';
     else if(st.key==='due')statusLine='L’orario previsto (<strong>'+esc(fmtDateTime(s.at))+'</strong>) è passato. Se il post è online, confermalo con “Segna come pubblicato”; altrimenti riprogramma.';
     else statusLine='Non ancora programmato. Proposta dal piano: <strong>'+esc(fmtDateTime(parseLocalDateTime(defDate+'T'+defTime)||Date.now()))+'</strong>.';
     var saveLabel=st.key==='none'?'Programma post':(st.key==='linkedin'?'Riprogramma':'Aggiorna programmazione');
     var actions='<button type="button" class="btn btn-primary" data-action="save-schedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' '+saveLabel+'</button>'+
-      (st.key==='requested'?'<button type="button" class="btn btn-soft" data-action="share-schedule">'+icon('send')+' Invia a Twin</button>':'')+
-      ((st.key==='requested'||st.key==='linkedin')?'<button type="button" class="btn btn-ghost btn-small" data-action="clear-schedule" data-post="'+esc(post.id)+'">Annulla</button>':'');
+      ((st.key==='requested'||st.key==='stale')?'<button type="button" class="btn btn-soft" data-action="share-post" data-post="'+esc(post.id)+'">'+icon('send')+' Invia a Twin</button>':'')+
+      ((st.key==='requested'||st.key==='stale'||st.key==='linkedin')?'<button type="button" class="btn btn-ghost btn-small" data-action="clear-schedule" data-post="'+esc(post.id)+'">Annulla</button>':'');
     return '<section class="sched-box" aria-label="Programmazione del post">'+head+
       '<p class="sched-status">'+statusLine+'</p>'+
       '<div class="sched-fields"><label class="sched-field"><span>Data</span><input type="date" id="schedDate" value="'+esc(defDate)+'" min="'+today+'" max="'+maxDate+'"></label>'+
       '<label class="sched-field"><span>Ora · Italia</span><input type="time" id="schedTime" value="'+esc(defTime)+'"></label></div>'+
       '<div class="sched-actions">'+actions+'</div>'+
-      '<p class="media-hint">Fuso orario Europe/Rome. Dopo l’invio a Twin, la programmazione entra nel calendario nativo di LinkedIn e resta attiva anche se chiudi l’app.</p>'+
+      '<p class="media-hint">Fuso orario Europe/Rome. “Invia a Twin” trasmette il testo corrente e le immagini allegate, non una copia precedente. Dopo l’invio la programmazione entra nel calendario nativo di LinkedIn e resta attiva anche se chiudi l’app.</p>'+
     '</section>';
   }
 
@@ -1304,7 +1315,7 @@
     if(!ts){toast('Data o ora non valide.');return}
     if(ts<Date.now()+15*60000){toast('Scegli un orario almeno 15 minuti nel futuro.');return}
     if(ts>Date.now()+366*86400000){toast('LinkedIn accetta programmazioni fino a circa un anno avanti.');return}
-    post.schedule={local:local,at:ts,timezone:'Europe/Rome',createdAt:Date.now(),linkedin:false};
+    post.schedule={local:local,at:ts,timezone:'Europe/Rome',createdAt:Date.now(),linkedin:false,needsUpdate:false};
     post.checklist=post.checklist||{};
     var prevScheduled=post.checklist.scheduled;
     post.checklist.scheduled=true;
@@ -1325,7 +1336,7 @@
 
   function scheduleQueue(){
     return state.posts.filter(function(p){return p.schedule&&p.status!=='published'}).sort(function(a,b){return a.schedule.at-b.schedule.at}).map(function(p){
-      return {id:p.id,n:p.n,title:p.title,local:p.schedule.local,timezone:p.schedule.timezone||'Europe/Rome',at:new Date(p.schedule.at).toISOString(),linkedin:!!p.schedule.linkedin};
+      return {id:p.id,n:p.n,title:p.title,local:p.schedule.local,timezone:p.schedule.timezone||'Europe/Rome',at:new Date(p.schedule.at).toISOString(),linkedin:!!p.schedule.linkedin,needsUpdate:!!p.schedule.needsUpdate,body:p.body||p.excerpt||'',bodyEdited:!!p.bodyEdited,images:(p.images||[]).length};
     });
   }
   function scheduleQueueText(){
@@ -1337,6 +1348,57 @@
     lines.push(JSON.stringify({app:'Miró',type:'miro.schedule.queue.v1',generatedAt:new Date().toISOString(),items:items}));
     return lines.join('\n');
   }
+  function postShareText(post){
+    var when=post.schedule?fmtDateTime(post.schedule.at)+' ('+(post.schedule.timezone||'Europe/Rome')+')':'da definire';
+    var meta={app:'Miró',type:'miro.post.handoff.v1',postId:post.id,title:post.title,scheduledAt:(post.schedule&&post.schedule.at)?new Date(post.schedule.at).toISOString():null,timezone:post.schedule?post.schedule.timezone||'Europe/Rome':'Europe/Rome',bodyEdited:!!post.bodyEdited,images:(post.images||[]).map(function(img){return {name:img.name,type:img.type,size:img.size}})};
+    return 'Miró · post #'+post.n+' · '+post.title+'\nPubblicazione: '+when+'\n\n'+(post.body||post.excerpt||'')+'\n\n---\n'+JSON.stringify(meta);
+  }
+
+  function mediaFile(img){
+    try{
+      if(typeof File!=='function')return null;
+      var data=String(img&&img.dataUrl||''),comma=data.indexOf(',');
+      if(comma<0)return null;
+      var head=data.slice(0,comma),body=data.slice(comma+1);
+      var mime=(head.match(/data:([^;]+)/)||[])[1]||img.type||'image/webp';
+      var bin=atob(body),arr=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+      return new File([arr],mediaFilename(img),{type:mime});
+    }catch(err){return null}
+  }
+
+  function copyPostHandoff(text,withImages){
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);toast(ok?(withImages?'Testo copiato. Allega l’immagine dalla sezione Grafica.':'Testo copiato.'):'Copia non disponibile: seleziona il testo manualmente.');
+      }catch(err){toast('Copia non disponibile: seleziona il testo manualmente.')}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast(withImages?'Testo copiato. Allega l’immagine dalla sezione Grafica.':'Testo copiato.')},fallback)}else fallback();
+  }
+
+  function sharePostToTwin(id){
+    var post=state.posts.filter(function(p){return p.id===id})[0];
+    if(!post){toast('Post non trovato.');return}
+    var ta=document.getElementById('postBody');
+    if(ta&&!persistPostText(id))return;
+    post=state.posts.filter(function(p){return p.id===id})[0];
+    var text=postShareText(post);
+    var files=(post.images||[]).map(mediaFile).filter(function(f){return !!f});
+    var title='Miró · Post #'+post.n+' · '+post.title;
+    function fallback(){copyPostHandoff(text,files.length>0)}
+    if(navigator.share){
+      var payload={title:title,text:text},withFiles=false;
+      try{if(files.length&&navigator.canShare&&navigator.canShare({files:files})){payload.files=files;withFiles=true}}catch(err){}
+      navigator.share(payload).then(function(){
+        toast(withFiles?'Post con testo e immagine condiviso. Se l’hai inviato a Twin, lo aggiorno appena arriva.':'Post condiviso. Se l’immagine manca, allegala dalla sezione Grafica.');
+      },function(err){
+        if(err&&err.name==='AbortError')return;
+        if(withFiles){navigator.share({title:title,text:text}).then(function(){toast('Testo condiviso. Allega l’immagine dalla sezione Grafica.')},function(e2){if(!e2||e2.name!=='AbortError')fallback()})}
+        else fallback();
+      });
+    }else fallback();
+  }
+
   function shareSchedule(){
     var text=scheduleQueueText();
     if(!text){toast('Nessun post programmato da inviare.');return}
@@ -1380,6 +1442,20 @@
   function bindPostEditor(id){
     var ta=document.getElementById('postBody');if(!ta)return;
     ta.addEventListener('change',function(){persistPostText(id)});
+    ta.addEventListener('input',function(){
+      var target=document.getElementById('liPreviewText');
+      if(target)target.textContent=String(ta.value||'').trim()||'Il testo del post apparirà qui.';
+    });
+  }
+
+  function invalidateLinkedInSchedule(post){
+    if(!post||!post.schedule)return false;
+    if(post.schedule.linkedin||post.schedule.needsUpdate){
+      post.schedule.linkedin=false;
+      post.schedule.needsUpdate=true;
+      return true;
+    }
+    return false;
   }
 
   function persistPostText(id){
@@ -1389,14 +1465,47 @@
     var value=String(ta.value||'').replace(/\r\n?/g,'\n').trim();
     if(!value){toast('Il testo del post non può essere vuoto.');return false}
     if(value===(post.body||''))return true;
-    var previousBody=post.body,previousText=post.checklist?post.checklist.text:undefined;
-    post.body=value;post.checklist=post.checklist||{};post.checklist.text=true;
+    var previous={body:post.body,bodyEdited:post.bodyEdited,bodyEditedAt:post.bodyEditedAt,contentUpdatedAt:post.contentUpdatedAt,originalBrief:post.originalBrief,schedule:post.schedule?JSON.parse(JSON.stringify(post.schedule)):null,text:post.checklist?post.checklist.text:undefined};
+    if(!post.originalBrief)post.originalBrief={excerpt:post.excerpt||'',outline:post.outline||'',cta:post.cta||'',visual:post.visual||''};
+    post.body=value;post.bodyEdited=true;post.bodyEditedAt=Date.now();post.contentUpdatedAt=post.bodyEditedAt;
+    post.checklist=post.checklist||{};post.checklist.text=true;
+    invalidateLinkedInSchedule(post);
     if(!saveState()){
-      post.body=previousBody;
-      if(typeof previousText==='undefined')delete post.checklist.text;else post.checklist.text=previousText;
+      post.body=previous.body;post.bodyEdited=previous.bodyEdited;post.bodyEditedAt=previous.bodyEditedAt;post.contentUpdatedAt=previous.contentUpdatedAt;post.originalBrief=previous.originalBrief;post.schedule=previous.schedule;
+      if(typeof previous.text==='undefined'){if(post.checklist)delete post.checklist.text}else post.checklist.text=previous.text;
       toast('Spazio locale esaurito: testo non salvato.');return false;
     }
     return true;
+  }
+
+  function briefHTML(post){
+    var data=post.bodyEdited?(post.originalBrief||{excerpt:post.excerpt||'',outline:post.outline||'',cta:post.cta||'',visual:post.visual||''}):{excerpt:post.excerpt||'',outline:post.outline||'',cta:post.cta||'',visual:post.visual||''};
+    var rows=(data.excerpt?'<div class="brief-row"><span>Hook</span><p>'+esc(data.excerpt)+'</p></div>':'')+
+      (data.outline?'<div class="brief-row"><span>Struttura</span><p>'+esc(data.outline)+'</p></div>':'')+
+      (data.cta?'<div class="brief-row"><span>CTA</span><p>'+esc(data.cta)+'</p></div>':'')+
+      (data.visual?'<div class="brief-row"><span>Idea visiva</span><p>'+esc(data.visual)+'</p></div>':'');
+    if(post.bodyEdited){
+      return '<details class="post-brief brief-archive"><summary>Brief di partenza (archiviato)</summary><p class="brief-archive-note">Il testo è stato modificato: hook, struttura e idea visiva qui sotto sono quelli originali e non descrivono più il post attuale.</p>'+rows+'</details>';
+    }
+    return '<div class="post-brief"><div class="brief-current-label">Brief di produzione</div>'+rows+'</div>';
+  }
+
+  function linkedinPreviewHTML(post){
+    var text=String(post.body||post.excerpt||'').trim();
+    var imgs=Array.isArray(post.images)?post.images:[];
+    var media=imgs.length?'<div class="li-media count-'+Math.min(imgs.length,4)+'">'+imgs.map(function(img){return '<img src="'+esc(img.dataUrl)+'" alt="'+esc(img.name||'Grafica del post')+'" loading="lazy">';}).join('')+'</div>':'';
+    var headline=(state.profile&&state.profile.role)||'Creative Director & Designer';
+    return '<section class="li-preview" aria-label="Anteprima del post su LinkedIn">'+
+      '<div class="li-preview-head"><span class="li-preview-kicker">Anteprima LinkedIn</span><span class="li-preview-live">si aggiorna mentre scrivi</span></div>'+
+      '<article class="li-card">'+
+        '<div class="li-author"><span class="li-avatar" aria-hidden="true">LV</span><div class="li-author-copy"><strong>Lorenzo Vigini</strong><span>'+esc(headline)+'</span><span class="li-time">Ora · <span class="li-globe" aria-hidden="true">🌐</span></span></div><span class="li-more" aria-hidden="true">···</span></div>'+
+        '<div class="li-text" id="liPreviewText">'+esc(text||'Il testo del post apparirà qui.')+'</div>'+
+        media+
+        '<div class="li-social"><span class="li-reactions" aria-hidden="true">👍 👏 ❤️</span><span class="li-social-note">Anteprima</span></div>'+
+        '<div class="li-actions"><span>Consiglia</span><span>Commenta</span><span>Condividi</span><span>Invia</span></div>'+
+      '</article>'+
+      (imgs.length?'':'<p class="li-media-note">Nessuna immagine allegata: su LinkedIn uscirà solo testo.</p>')+
+    '</section>';
   }
 
   function openPost(id){
@@ -1405,12 +1514,12 @@
     if(!Array.isArray(post.images))post.images=[];
     var published=post.status==='published';
     var head=sheetHead('Post #'+post.n+' · Testo',post.day+' ore '+post.time+' · '+pillarName(post.pillar)+' · '+(post.format||'Testo'));
-    var brief='<div class="post-brief"><div class="brief-row"><span>Hook</span><p>'+esc(post.excerpt||'')+'</p></div>'+(post.outline?'<div class="brief-row"><span>Struttura</span><p>'+esc(post.outline)+'</p></div>':'')+(post.cta?'<div class="brief-row"><span>CTA</span><p>'+esc(post.cta)+'</p></div>':'')+(post.visual?'<div class="brief-row"><span>Idea visiva</span><p>'+esc(post.visual)+'</p></div>':'')+'</div>';
+    var brief=briefHTML(post);
     var m=post.metrics;
     var metricsBox=m&&Number(m.impressions)>0?'<div class="metrics-inline"><span><strong>'+fmtInt(m.impressions)+'</strong> impression</span><span><strong>'+Number(m.engagement||0).toFixed(1)+'%</strong> engagement</span><span><strong>'+(Number(m.followers)>0?'+':'')+fmtInt(m.followers||0)+'</strong> follower</span>'+(m.bestTime?'<span><strong>'+esc(m.bestTime)+'</strong> orario migliore</span>':'')+'</div>':'';
     var copyText=post.body||post.excerpt||'';
-    var editor='<div class="post-edit"><div class="field"><label for="postBody">Testo del post</label><textarea id="postBody" maxlength="3000" placeholder="Scrivi qui il testo del post…">'+esc(copyText)+'</textarea></div><div class="post-edit-row"><span class="post-edit-hint">Modifica il testo e salva: resta salvato su questo dispositivo.</span><button type="button" class="btn btn-soft btn-small" data-action="save-post-text" data-post="'+esc(post.id)+'">'+icon('save')+' Salva testo</button></div></div>';
-    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+brief+editor+checklistHTML(post)+schedSectionHTML(post)+mediaSectionHTML(post)+metricsBox+'</div>';
+    var editor='<div class="post-edit"><div class="field"><label for="postBody">Testo del post</label><textarea id="postBody" maxlength="3000" placeholder="Scrivi qui il testo del post…">'+esc(copyText)+'</textarea></div><div class="post-edit-row"><span class="post-edit-hint">L’anteprima sopra si aggiorna mentre scrivi. Salva per usare questo testo quando invii a Twin.</span><button type="button" class="btn btn-soft btn-small" data-action="save-post-text" data-post="'+esc(post.id)+'">'+icon('save')+' Salva testo</button></div></div>';
+    var preview='<div class="post-preview"><h3>'+esc(post.title)+'</h3>'+metaHTML(post)+linkedinPreviewHTML(post)+brief+editor+mediaSectionHTML(post)+checklistHTML(post)+schedSectionHTML(post)+metricsBox+'</div>';
     var actions='<div class="sheet-actions"><button type="button" class="btn btn-outline" data-action="copy-post" data-post="'+esc(post.id)+'">'+icon('copy')+' Copia testo</button>'+
       '<a class="btn btn-outline" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">'+icon('external')+' Apri LinkedIn</a>'+
       (published?'<button type="button" class="btn btn-primary" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('results')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button>':'<button type="button" class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button type="button" class="btn btn-primary" data-action="publish-post" data-post="'+esc(post.id)+'">'+icon('send')+' Segna come pubblicato</button>')+'</div>';
@@ -1421,7 +1530,7 @@
   }
 
   function copyPostText(post){
-    var text=post.title+'\n\n'+(post.body||post.excerpt||'');
+    var text=(post.body||post.excerpt||'');
     function fallback(){
       try{
         var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)toast('Testo copiato negli appunti.');else toast('Copia non disponibile: seleziona il testo manualmente.');
@@ -1566,10 +1675,12 @@
     else if(action==='publish-post'){publishPost(actionEl.getAttribute('data-post'))}
     else if(action==='save-schedule'){saveSchedule(actionEl.getAttribute('data-post'))}
     else if(action==='clear-schedule'){clearSchedule(actionEl.getAttribute('data-post'))}
+    else if(action==='share-post'){sharePostToTwin(actionEl.getAttribute('data-post'))}
     else if(action==='share-schedule'){shareSchedule()}
     else if(action==='refresh-live'){refreshLive({notify:true,ui:true})}
     else if(action==='save-schedule'){saveSchedule(actionEl.getAttribute('data-post'))}
     else if(action==='clear-schedule'){clearSchedule(actionEl.getAttribute('data-post'))}
+    else if(action==='share-post'){sharePostToTwin(actionEl.getAttribute('data-post'))}
     else if(action==='share-schedule'){shareSchedule()}
     else if(action==='refresh-live'){refreshLive({notify:true,ui:true})}
     else if(action==='promote-idea'){promoteIdea(actionEl.getAttribute('data-id'))}
