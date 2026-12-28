@@ -485,7 +485,7 @@
     var actions=[],q=approvedQueue();
     if(q.length&&q[0].schedule){
       var sp=q[0],sst=scheduleState(sp);
-      if(sst.key==='linkedin')actions.push({icon:'calendar',title:'Post #'+sp.n+' programmato',text:'Esce '+fmtDateTime(sp.schedule.at)+'. Testo e grafica restano modificabili fino ad allora.',action:'open-post',id:sp.id});
+      if(sst.key==='linkedin')actions.push({icon:'calendar',title:'Post #'+sp.n+' programmato',text:'Esce '+fmtDateTime(sp.schedule.at)+'. Se cambi testo o grafica, Miró ti chiede di inviarli di nuovo a Twin.',action:'open-post',id:sp.id});
       else if(sst.key==='due')actions.push({icon:'clock',title:'Post #'+sp.n+' da confermare',text:'L’orario previsto è passato: se è online, segnalo come pubblicato.',action:'open-post',id:sp.id});
       else actions.push({icon:'send',title:'Attiva il post #'+sp.n,text:'Programmazione pronta per '+fmtDateTime(sp.schedule.at)+': invia la coda a Twin.',action:'open-post',id:sp.id});
     }else if(q.length){
@@ -561,6 +561,11 @@
     }).join('')+'</div>';
   }
 
+  function previewLine(post){
+    var text=String((post&&(post.body||post.excerpt))||'').replace(/\s+/g,' ').trim();
+    return text.length>180?text.slice(0,177).replace(/\s+\S*$/,'').trim()+'…':text;
+  }
+
   function metaHTML(post){
     var status=post.status==='published'?'Pubblicato':'Approvato';
     return '<div class="post-meta"><span class="badge badge-mint">'+status+'</span><span class="platform"><span class="platform-mark">in</span>LinkedIn</span></div>';
@@ -580,7 +585,7 @@
       '<div class="post-box">'+
         '<h2 class="post-title" id="weekPostTitle">Post #'+post.n+' • '+esc(post.title)+'</h2>'+
         metaHTML(post)+
-        '<p class="post-excerpt">'+esc(post.excerpt)+'</p>'+
+        '<p class="post-excerpt">'+esc(previewLine(post))+'</p>'+
         checklistHTML(post)+
         '<div class="post-footer"><span class="due">'+icon('clock')+'<span>'+due+'</span></span><button class="btn btn-primary" data-action="open-post" data-post="'+esc(post.id)+'">'+cta+' '+icon('arrow')+'</button></div>'+
       '</div>'+
@@ -658,7 +663,7 @@
     return '<article class="card post-week">'+
       '<div class="post-week-head"><div class="post-meta" style="margin-top:0">'+metaHTML(post).replace('<div class="post-meta">','').replace(/<\/div>$/,'')+'</div><span class="post-week-date">Settimana '+post.week+' · '+esc(post.format||'Testo')+'</span></div>'+
       '<h2 class="post-title" style="margin-top:11px">Post #'+post.n+' • '+esc(post.title)+'</h2>'+
-      '<p class="post-excerpt">'+esc(post.excerpt)+'</p>'+
+      '<p class="post-excerpt">'+esc(previewLine(post))+'</p>'+
       checklistHTML(post)+
       '<div class="post-footer"><span class="due">'+icon('clock')+'<span>'+dueLineHTML(post)+'</span></span><div class="footer-actions"><button class="btn btn-outline" data-action="open-reschedule" data-post="'+esc(post.id)+'">'+icon('calendar')+' Sposta</button><button class="btn btn-primary" data-action="open-post" data-post="'+esc(post.id)+'">Vedi e Pubblica '+icon('arrow')+'</button></div></div>'+
     '</article>';
@@ -765,7 +770,7 @@
   function postPublishedCardHTML(post){
     var m=post.metrics;
     var data=m&&Number(m.impressions)>0?'<div class="metrics-inline"><span><strong>'+fmtInt(m.impressions)+'</strong> impression</span><span><strong>'+Number(m.engagement||0).toFixed(1)+'%</strong> engagement</span><span><strong>'+(Number(m.followers)>0?'+':'')+fmtInt(m.followers||0)+'</strong> follower</span>'+(m.bestTime?'<span><strong>'+esc(m.bestTime)+'</strong> orario migliore</span>':'')+'</div>':'<div class="metrics-inline missing">'+icon('results')+' Nessun dato inserito per questo post.</div>';
-    return '<article class="card list-card"><div class="idea-item"><div class="idea-main"><div class="idea-topline"><span class="badge badge-mint">Pubblicato</span><span class="idea-date">Week '+post.week+' · '+esc(post.month)+'</span>'+((post.images&&post.images.length)?'<span class="badge badge-accent">'+icon('image')+' '+post.images.length+'</span>':'')+'</div><h3>Post #'+post.n+' • '+esc(post.title)+'</h3><p class="idea-note">'+esc(post.excerpt)+'</p>'+data+'<div class="idea-actions"><button class="btn btn-outline" data-action="open-post" data-post="'+esc(post.id)+'">Apri post '+icon('arrow')+'</button><button class="btn btn-soft" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('edit')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button></div></div></div></article>';
+    return '<article class="card list-card"><div class="idea-item"><div class="idea-main"><div class="idea-topline"><span class="badge badge-mint">Pubblicato</span><span class="idea-date">Week '+post.week+' · '+esc(post.month)+'</span>'+((post.images&&post.images.length)?'<span class="badge badge-accent">'+icon('image')+' '+post.images.length+'</span>':'')+'</div><h3>Post #'+post.n+' • '+esc(post.title)+'</h3><p class="idea-note">'+esc(previewLine(post))+'</p>'+data+'<div class="idea-actions"><button class="btn btn-outline" data-action="open-post" data-post="'+esc(post.id)+'">Apri post '+icon('arrow')+'</button><button class="btn btn-soft" data-action="edit-metrics" data-post="'+esc(post.id)+'">'+icon('edit')+' '+(m&&Number(m.impressions)>0?'Modifica dati':'Inserisci dati')+'</button></div></div></div></article>';
   }
 
   function lineChartHTML(points){
@@ -1530,9 +1535,9 @@
     var imgs=Array.isArray(post.images)?post.images:[];
     var media=imgs.length?'<div class="li-media count-'+Math.min(imgs.length,4)+'">'+imgs.map(function(img){return '<img src="'+esc(img.dataUrl)+'" alt="'+esc(img.name||'Grafica del post')+'" loading="lazy">';}).join('')+'</div>':'';
     var headline=(state.profile&&state.profile.role)||'Creative Director & Designer';
-    return '<section class="li-preview" aria-label="Anteprima del post su LinkedIn">'+
-      '<div class="li-preview-head"><span class="li-preview-kicker">Anteprima LinkedIn</span><span class="li-preview-live">si aggiorna mentre scrivi</span></div>'+
-      '<article class="li-card">'+
+    return '<details class="li-preview" aria-label="Anteprima del post su LinkedIn">'+
+      '<summary class="li-preview-head"><span class="li-preview-kicker">Anteprima LinkedIn</span><span class="li-preview-toggle"><span class="li-toggle-open">Apri</span><span class="li-toggle-close">Chiudi</span></span></summary>'+
+      '<div class="li-preview-body"><article class="li-card">'+
         '<div class="li-author"><span class="li-avatar" aria-hidden="true">LV</span><div class="li-author-copy"><strong>Lorenzo Vigini</strong><span>'+esc(headline)+'</span><span class="li-time">Ora · <span class="li-globe" aria-hidden="true">🌐</span></span></div><span class="li-more" aria-hidden="true">···</span></div>'+
         '<div class="li-text" id="liPreviewText">'+esc(text||'Il testo del post apparirà qui.')+'</div>'+
         media+
@@ -1540,7 +1545,7 @@
         '<div class="li-actions"><span>Consiglia</span><span>Commenta</span><span>Condividi</span><span>Invia</span></div>'+
       '</article>'+
       (imgs.length?'':'<p class="li-media-note">Nessuna immagine allegata: su LinkedIn uscirà solo testo.</p>')+
-    '</section>';
+      '</div></details>';
   }
 
   function openPost(id){
