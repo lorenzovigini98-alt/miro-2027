@@ -1,9 +1,10 @@
-const CACHE = "miro-2027-v3-7";
+const CACHE = "miro-2027-v4-0";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.v37.css",
-  "./app.v37.js",
+  "./styles.v40.css",
+  "./app.v40.js",
+  "./metrics.json",
   "./manifest.json",
   "./favicon.ico",
   "./assets/favicon-16-v33.png",
@@ -36,6 +37,22 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
+
+  // Insights live: sempre rete prima, cache solo come fallback offline.
+  if (req.url.indexOf("metrics.json") !== -1) {
+    event.respondWith(
+      fetch(req, {cache: "no-store"})
+        .then(res => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE).then(cache => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, {ignoreSearch: true}).then(cached => cached || caches.match("./metrics.json", {ignoreSearch: true})))
+    );
+    return;
+  }
 
   if (req.mode === "navigate") {
     event.respondWith(
