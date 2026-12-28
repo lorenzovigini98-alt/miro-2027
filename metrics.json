@@ -10,10 +10,29 @@
     "profileViews": 16
   },
   "windows": {
-    "7d": { "label": "Ultimi 7 giorni", "impressions": 3, "interactions": 0, "engagementRate": 0 },
-    "90d": { "label": "Ultimi 90 giorni", "impressions": 39, "interactions": 0, "engagementRate": 0 }
+    "7d": {
+      "label": "Ultimi 7 giorni",
+      "impressions": 3,
+      "interactions": 0,
+      "engagementRate": 0
+    },
+    "90d": {
+      "label": "Ultimi 90 giorni",
+      "impressions": 39,
+      "interactions": 0,
+      "engagementRate": 0
+    }
   },
-  "schedule": [],
+  "schedule": [
+    {
+      "postId": "li-2027-w01",
+      "at": "2027-01-05T08:00:00.000Z",
+      "local": "2027-01-05T09:00",
+      "timezone": "Europe/Rome",
+      "setAt": "2026-12-28T13:11:23.000Z",
+      "source": "linkedin-native-scheduler"
+    }
+  ],
   "published": [],
   "note": "Snapshot dei valori visibili in LinkedIn → Analisi. Non è uno stream ufficiale in tempo reale: Miró rilegge questo file a ogni apertura e ogni 60 secondi."
 }
