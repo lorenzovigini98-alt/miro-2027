@@ -1,0 +1,19 @@
+{
+  "schema": "miro.live.v1",
+  "updatedAt": "2026-12-28T10:55:00+01:00",
+  "source": "linkedin-analytics",
+  "sourceLabel": "LinkedIn · Analisi profilo (sessione browser)",
+  "account": {
+    "name": "Lorenzo Vigni",
+    "headline": "Head of Communication",
+    "followers": 588,
+    "profileViews": 16
+  },
+  "windows": {
+    "7d": { "label": "Ultimi 7 giorni", "impressions": 3, "interactions": 0, "engagementRate": 0 },
+    "90d": { "label": "Ultimi 90 giorni", "impressions": 39, "interactions": 0, "engagementRate": 0 }
+  },
+  "schedule": [],
+  "published": [],
+  "note": "Snapshot dei valori visibili in LinkedIn → Analisi. Non è uno stream ufficiale in tempo reale: Miró rilegge questo file a ogni apertura e ogni 60 secondi."
+}
