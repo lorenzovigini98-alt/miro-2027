@@ -1,24 +1,24 @@
 {
   "schema": "miro.live.v1",
-  "updatedAt": "2026-12-31T08:29:51+01:00",
+  "updatedAt": "2027-01-01T08:22:34+01:00",
   "source": "linkedin-analytics",
   "sourceLabel": "LinkedIn · Analisi profilo (sessione browser)",
   "account": {
     "name": "Lorenzo Vigni",
     "headline": "Head of Communication",
     "followers": 588,
-    "profileViews": 1
+    "profileViews": 0
   },
   "windows": {
     "7d": {
       "label": "Ultimi 7 giorni",
-      "impressions": 13,
+      "impressions": 17,
       "interactions": 0,
       "engagementRate": 0
     },
     "90d": {
       "label": "Ultimi 90 giorni",
-      "impressions": 52,
+      "impressions": 56,
       "interactions": 0,
       "engagementRate": 0
     }
