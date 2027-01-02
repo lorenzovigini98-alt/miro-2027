@@ -1,6 +1,6 @@
 {
   "schema": "miro.live.v1",
-  "updatedAt": "2027-01-01T08:22:34+01:00",
+  "updatedAt": "2027-01-02T08:27:02+01:00",
   "source": "linkedin-analytics",
   "sourceLabel": "LinkedIn · Analisi profilo (sessione browser)",
   "account": {
@@ -12,13 +12,13 @@
   "windows": {
     "7d": {
       "label": "Ultimi 7 giorni",
-      "impressions": 17,
+      "impressions": 30,
       "interactions": 0,
       "engagementRate": 0
     },
     "90d": {
       "label": "Ultimi 90 giorni",
-      "impressions": 56,
+      "impressions": 69,
       "interactions": 0,
       "engagementRate": 0
     }
